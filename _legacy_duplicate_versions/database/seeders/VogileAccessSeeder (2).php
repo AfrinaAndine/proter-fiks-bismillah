@@ -1,0 +1,42 @@
+<?php
+
+namespace Database\Seeders;
+
+use Illuminate\Database\Seeder;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+
+class VogileAccessSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $permissions = [
+            'dashboard.view', 'products.view', 'products.manage', 'customers.manage', 'accounts.manage', 'employees.manage',
+            'purchases.manage', 'purchases.verify', 'purchase-returns.manage', 'purchase-returns.verify',
+            'payable-payments.manage', 'payable-payments.verify', 'sales.manage', 'sales.verify',
+            'sale-returns.manage', 'receivable-payments.manage', 'receivable-payments.verify',
+            'expenses.manage', 'reports.financial.view', 'reports.purchase.view', 'reports.sales.view', 'reports.stock-card.view', 'anomalies.view', 'ocr.upload',
+            'sales-invoices.print', 'sale-returns.print', 'receivable-payments.print',
+            'suppliers.manage',
+        ];
+
+        foreach ($permissions as $permission) {
+            Permission::findOrCreate($permission, 'web');
+        }
+
+        $roles = [
+            'Admin Pembelian' => ['dashboard.view', 'products.manage', 'suppliers.manage', 'purchases.manage', 'purchase-returns.manage', 'payable-payments.manage', 'reports.stock-card.view', 'reports.purchase.view'],
+            'Admin Piutang' => ['dashboard.view', 'receivable-payments.verify', 'receivable-payments.print'],
+            'Owner' => ['dashboard.view', 'accounts.manage', 'employees.manage', 'reports.financial.view', 'reports.purchase.view', 'reports.sales.view', 'reports.stock-card.view', 'anomalies.view'],
+            'Sales' => ['dashboard.view', 'products.view', 'customers.manage', 'sales.manage', 'receivable-payments.manage', 'ocr.upload', 'reports.stock-card.view', 'reports.sales.view'],
+            'Admin Penjualan' => ['dashboard.view', 'products.view', 'sale-returns.manage', 'sales.verify', 'reports.stock-card.view', 'reports.sales.view', 'sales-invoices.print', 'sale-returns.print'],
+            'Kasir' => ['dashboard.view', 'expenses.manage'],
+            'Kepala Admin' => ['dashboard.view', 'purchases.verify', 'purchase-returns.verify', 'payable-payments.verify'],
+        ];
+
+        foreach ($roles as $name => $rolePermissions) {
+            $role = Role::findOrCreate($name, 'web');
+            $role->syncPermissions($rolePermissions);
+        }
+    }
+}

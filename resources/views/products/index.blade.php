@@ -1,0 +1,5 @@
+@extends('layouts.app', ['title' => 'Master Barang'])
+@section('content')
+<div class="toolbar"><div><h1>Master Barang</h1><p>Daftar barang dan harga satuan. Saldo stok berubah melalui transaksi yang disetujui.</p></div>@can('products.manage')<a class="button" href="{{ route('products.create') }}">Tambah Barang</a>@endcan</div>
+<section class="panel"><table><thead><tr><th>Kode</th><th>Nama Barang</th><th>Kategori</th><th>Satuan</th><th>Stok</th><th>Harga Satuan</th>@can('products.manage')<th></th>@endcan</tr></thead><tbody>@forelse($products as $product)<tr><td>{{ $product->code }}</td><td>{{ $product->name }}</td><td>{{ $product->category }}</td><td>{{ $product->unit ?? '—' }}</td><td>{{ number_format((float)$product->stock_quantity,2,',','.') }}</td><td>Rp {{ number_format((float)$product->unit_price,2,',','.') }}</td>@can('products.manage')<td><a href="{{ route('products.edit',$product) }}">Ubah</a></td>@endcan</tr>@empty<tr><td colspan="7">Belum ada data barang.</td></tr>@endforelse</tbody></table>{{ $products->links() }}</section>
+@endsection

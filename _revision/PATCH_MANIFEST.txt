@@ -1,0 +1,41 @@
+database/migrations/2026_11_27_000100_add_sales_receipt_discount_and_product_unit.php
+app/Models/Product.php
+app/Http/Requests/StoreProductRequest.php
+resources/views/products/form.blade.php
+resources/views/products/index.blade.php
+app/Http/Requests/StoreSaleRequest.php
+app/Http/Requests/StorePurchaseRequest.php
+app/Models/Sale.php
+app/Models/SaleReturn.php
+app/Services/SaleService.php
+app/Services/PurchaseService.php
+app/Services/SaleReturnService.php
+app/Services/PurchaseReturnService.php
+app/Http/Controllers/SaleController.php
+app/Http/Controllers/SaleReturnController.php
+app/Http/Controllers/PurchaseReturnController.php
+resources/views/layouts/app.blade.php
+public/css/vogile.css
+resources/views/journals/index.blade.php
+resources/views/sales/create.blade.php
+resources/views/purchases/create.blade.php
+resources/views/sale-returns/create.blade.php
+resources/views/purchase-returns/create.blade.php
+resources/views/sales/show.blade.php
+resources/views/sales/index.blade.php
+resources/views/purchases/show.blade.php
+README_REVISI_2026-11-27.md
+
+# Fix test run 28 Nov 2026
+resources/views/journals/index.blade.php
+public/css/vogile.css
+tests/Feature/VogileTransactionRulesTest.php
+
+## Revisi 28 November 2026 — alur retur, beban operasional, dan PPN
+- Retur penjualan langsung verified, mutasi FIFO, jurnal retur, dan pembalikan HPP saat dibuat.
+- Beban operasional langsung verified dan masuk jurnal umum saat dibuat.
+- Verifikasi retur penjualan dan beban operasional dihapus dari route/controller/menu.
+- Pembelian, penjualan, dan retur pembelian tetap menggunakan alur verifikasi sebelumnya.
+- PPN retur pembelian/penjualan disimpan terpisah sebagai DPP, tarif, PPN, dan total; nilainya dihitung proporsional dari faktur sumber.
+- Migration: database/migrations/2026_11_28_000100_add_tax_fields_to_returns.php
+- Catatan: akun PPN Masukan/Keluaran belum ditambahkan karena COA resmi belum disediakan.

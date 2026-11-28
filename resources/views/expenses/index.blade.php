@@ -1,0 +1,17 @@
+@extends('layouts.app', ['title' => 'Beban Operasional'])
+
+@section('content')
+<div class="toolbar">
+    <div><h1>Beban Operasional</h1><p>Beban operasional langsung dicatat ke jurnal umum setelah disimpan.</p></div>
+    @can('expenses.manage')<a class="button" href="{{ route('expenses.create') }}">Tambah Beban</a>@endcan
+</div>
+<section class="panel"><div class="table-responsive"><table>
+<thead><tr><th>Kode</th><th>Tanggal</th><th>Jenis Beban</th><th>Akun COA</th><th>Total Beban</th><th>Keterangan</th><th>Status</th></tr></thead>
+<tbody>
+@forelse($expenses as $expense)<tr>
+<td>{{ $expense->id }}</td><td>{{ $expense->transaction_date->format('d M Y') }}</td><td>{{ $expense->name }}</td>
+<td>{{ $expense->account_code }} — {{ $expense->account?->name ?? '—' }}</td>
+<td>Rp {{ number_format((float) $expense->total,2,',','.') }}</td><td>{{ $expense->description ?: '—' }}</td><td><span class="badge">{{ $expense->status }}</span></td>
+</tr>@empty<tr><td colspan="7">Belum ada beban operasional.</td></tr>@endforelse
+</tbody></table></div>{{ $expenses->links() }}</section>
+@endsection

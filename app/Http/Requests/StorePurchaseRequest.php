@@ -1,0 +1,26 @@
+<?php
+
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class StorePurchaseRequest extends FormRequest
+{
+    public function authorize(): bool { return $this->user()?->can('purchases.manage') ?? false; }
+    public function rules(): array
+    {
+        return [
+            'transaction_date' => ['required', 'date'],
+            'supplier_code' => ['required', 'exists:suppliers,supplier_code'],
+            'payment_type' => ['required', 'in:cash,credit'],
+            'shipping_cost' => ['nullable', 'numeric', 'gte:0'],
+            'purchase_discount' => ['nullable', 'numeric', 'gte:0'],
+            // Dokumen struk/faktur pemasok; bersifat opsional agar alur pembelian lama tetap dapat digunakan.
+            'receipt_file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:10240'],
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.product_code' => ['required', 'exists:products,code', 'distinct'],
+            'items.*.quantity' => ['required', 'numeric', 'gt:0'],
+            'items.*.unit_price' => ['required', 'numeric', 'gte:0'],
+        ];
+    }
+}
