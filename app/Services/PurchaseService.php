@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Repositories\PurchaseRepository;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class PurchaseService
@@ -57,24 +58,36 @@ class PurchaseService
                 $amountBeforeDiscount = round($subtotal + $shippingCost, 2);
 
                 if ($purchaseDiscount > $amountBeforeDiscount) {
-                    throw \Illuminate\Validation\ValidationException::withMessages([
+                    throw ValidationException::withMessages([
                         'purchase_discount' => 'Diskon pembelian tidak boleh melebihi subtotal barang ditambah biaya angkut.',
                     ]);
                 }
 
-                // PPN 11% dihitung otomatis atas nilai setelah diskon.
-                // Biaya angkut dimasukkan ke dasar perhitungan PPN pada versi ini.
+                // PPN mengikuti mode dan tarif dari form/OCR; default tetap 11% exclusive.
+                $taxMode = in_array($data['tax_mode'] ?? null, ['exclusive', 'inclusive', 'non_tax'], true)
+                    ? $data['tax_mode']
+                    : 'exclusive';
+                $taxRate = round((float) ($data['tax_rate'] ?? 11.00), 2);
                 $taxableAmount = round(max(0, $amountBeforeDiscount - $purchaseDiscount), 2);
-                $taxRate = 11.00;
-                $taxAmount = round($taxableAmount * $taxRate / 100, 2);
-                $grandTotal = round($taxableAmount + $taxAmount, 2);
+                $taxAmount = 0.0;
+                $grandTotal = $taxableAmount;
+
+                if ($taxMode === 'exclusive') {
+                    $taxAmount = round($taxableAmount * $taxRate / 100, 2);
+                    $grandTotal = round($taxableAmount + $taxAmount, 2);
+                } elseif ($taxMode === 'inclusive') {
+                    $taxAmount = round($taxableAmount * $taxRate / (100 + $taxRate), 2);
+                } else {
+                    $taxRate = 0.0;
+                }
 
                 return $this->repository->simpanTransaksi([
                     'invoice_number' => $this->codes->next('purchase'),
                     'supplier_code' => $data['supplier_code'],
                     'transaction_date' => $data['transaction_date'],
+                    'due_date' => $data['due_date'] ?? null,
                     'payment_type' => $data['payment_type'],
-                    'tax_mode' => 'exclusive',
+                    'tax_mode' => $taxMode,
                     'tax_rate' => $taxRate,
                     'tax_amount' => $taxAmount,
                     'shipping_cost' => $data['shipping_cost'] ?? 0,

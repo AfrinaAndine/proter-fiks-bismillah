@@ -1171,3 +1171,168 @@ button:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
     min-width: 88px;
     min-height: 36px;
 }
+
+/* Pemindaian bukti transaksi dengan OCR AI */
+.ocr-panel {
+    display: grid;
+    gap: 12px;
+    padding: 16px 18px;
+    border: 1px dashed #9fb3c8;
+    border-radius: 12px;
+    background: #f5f9fc;
+}
+.ocr-panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.ocr-panel-head strong {
+    display: block;
+    color: var(--navy);
+    font-size: 15px;
+}
+.ocr-panel-head p {
+    margin: 4px 0 0;
+    max-width: 560px;
+}
+.ocr-status {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 500;
+    background: #eef4fa;
+    color: var(--navy);
+}
+.ocr-status.is-loading {
+    background: #fff7e6;
+    color: #8a5a00;
+}
+.ocr-status.is-success {
+    background: #e8f7ef;
+    color: #16794a;
+}
+.ocr-status.is-error {
+    background: #fff3f2;
+    color: #a52820;
+}
+.ocr-detail-list {
+    margin: 0;
+    padding-left: 18px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* Anomaly & fraud detection dashboard */
+.anomaly-filter {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: end;
+    gap: 16px;
+}
+.anomaly-filter .filter-actions { grid-column: 1 / -1; justify-content: flex-start; }
+.anomaly-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.anomaly-cards article { display: flex; flex-direction: column; gap: 7px; }
+.anomaly-cards article p { margin: 0; font-size: 12.5px; line-height: 1.55; }
+.anomaly-risk-card::before { background: var(--teal); }
+.anomaly-risk-card.risk-waspada::before { background: #b7791f; }
+.anomaly-risk-card.risk-kritis::before { background: var(--danger); }
+.risk-pill {
+    display: inline-flex;
+    align-self: flex-start;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: .4px;
+    text-transform: uppercase;
+}
+.risk-pill.risk-aman { color: #0d7774; background: #e9f6f4; border: 1px solid #cfe9e6; }
+.risk-pill.risk-waspada { color: #8a5a0b; background: #fdf4e3; border: 1px solid #f1ddb4; }
+.risk-pill.risk-kritis { color: #97231a; background: #fdecea; border: 1px solid #f3c8c2; }
+.anomaly-ai-panel { border-left: 4px solid var(--teal); }
+.anomaly-ai-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+.anomaly-ai-head h2 { margin-bottom: 6px; }
+.anomaly-ai-head p { margin: 0; font-size: 13.5px; }
+.anomaly-source.is-gemini { color: #1d4ed8; background: #eaf1ff; border-color: #c9d9fb; }
+.anomaly-source.is-fallback { color: #6b7280; background: #f3f5f8; border-color: #dbe2ea; }
+.anomaly-ai-note { margin: 16px 0 0; font-size: 13px; }
+.anomaly-executive {
+    margin: 18px 0;
+    padding: 15px 17px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #f8fafb;
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.75;
+}
+.anomaly-ai-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.anomaly-ai-block { padding: 16px 18px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.anomaly-ai-block h3 { margin: 0 0 11px; color: var(--navy); font-size: 14.5px; letter-spacing: .2px; }
+.anomaly-patterns, .anomaly-actions { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
+.anomaly-patterns li {
+    padding-left: 17px;
+    color: var(--text);
+    font-size: 13.5px;
+    line-height: 1.6;
+    position: relative;
+}
+.anomaly-patterns li::before { position: absolute; top: .55em; left: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--teal); content: ''; }
+.anomaly-actions li { display: flex; align-items: flex-start; gap: 10px; color: var(--text); font-size: 13.5px; line-height: 1.6; }
+.anomaly-checkbox { flex: 0 0 auto; width: 16px; height: 16px; margin-top: 2px; border: 2px solid var(--teal); border-radius: 4px; background: var(--teal-pale); }
+.anomaly-section-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
+.anomaly-section-head h2 { margin: 0; }
+.anomaly-table-wrap table.anomaly-table { min-width: 1180px; }
+.anomaly-table th { white-space: nowrap; }
+.anomaly-table td { vertical-align: top; }
+.rule-code {
+    display: inline-block;
+    padding: 3px 7px;
+    border: 1px solid #d9e4ef;
+    border-radius: 5px;
+    color: var(--navy);
+    background: #f4f7fa;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    font-weight: 700;
+}
+.rule-label { display: block; margin-top: 5px; color: var(--muted); font-size: 11.5px; line-height: 1.45; }
+.severity-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 9px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: .35px;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.severity-critical { color: #97231a; background: #fdecea; border-color: #f3c8c2; }
+.severity-high { color: #9a4d05; background: #fef1e4; border-color: #f4d2b0; }
+.severity-medium { color: #8a5a0b; background: #fdf4e3; border-color: #f1ddb4; }
+.severity-low { color: #1f5f5c; background: #e9f6f4; border-color: #cfe9e6; }
+.risk-score { display: block; margin-top: 6px; color: var(--muted); font-size: 11.5px; }
+.amount-cell { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.anomaly-explanation { min-width: 300px; max-width: 390px; line-height: 1.65; }
+.anomaly-evidence { margin-top: 8px; }
+.anomaly-evidence summary { color: #0d7776; font-size: 12px; font-weight: 700; cursor: pointer; }
+.anomaly-evidence ul { margin: 7px 0 0; padding-left: 18px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.anomaly-disclaimer { margin: 16px 0 0; font-size: 12px; }
+
+@media (max-width: 1100px) {
+    .anomaly-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+    .anomaly-filter { grid-template-columns: 1fr; }
+    .anomaly-ai-grid { grid-template-columns: 1fr; }
+    .anomaly-ai-head { flex-direction: column; }
+}
+@media (max-width: 620px) {
+    .anomaly-cards { grid-template-columns: 1fr; }
+}

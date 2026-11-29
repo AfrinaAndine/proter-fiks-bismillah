@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/vogile.css') }}?v=20261128-verification-buttons-dark-compact">
+    <link rel="stylesheet" href="{{ asset('css/vogile.css') }}?v=20261129-anomaly-ai">
 </head>
 <body class="app-shell">
     <input type="checkbox" id="sidebar-toggle" class="sidebar-toggle-input" aria-hidden="true">
@@ -85,7 +85,7 @@
             @endif
 
             @if(auth()->user()->can('reports.purchase.view') || auth()->user()->can('reports.sales.view') || auth()->user()->can('reports.stock-card.view') || auth()->user()->can('reports.financial.view') || auth()->user()->can('anomalies.view'))
-                <details class="nav-group" {{ (request()->routeIs('reports.*') || request()->routeIs('journals.*')) ? 'open' : '' }}>
+                <details class="nav-group" {{ (request()->routeIs('reports.*') || request()->routeIs('journals.*') || request()->routeIs('anomalies.*')) ? 'open' : '' }}>
                     <summary class="nav-group-toggle"><x-vogile-icon name="chart-no-axes-combined"/><span>Laporan</span><x-vogile-icon name="chevron-down"/></summary>
                     <div class="nav-submenu">
                         @can('reports.purchase.view')
@@ -107,7 +107,7 @@
                             <a class="nav-link {{ request()->routeIs('reports.balance-sheet') ? 'is-active' : '' }}" href="{{ route('reports.balance-sheet') }}"><x-vogile-icon name="scale"/><span>Laporan Neraca</span></a>
                         @endcan
                         @can('anomalies.view')
-                            <a class="nav-link {{ request()->routeIs('reports.anomalies') ? 'is-active' : '' }}" href="{{ route('reports.anomalies') }}"><x-vogile-icon name="scan-search"/><span>Deteksi Anomali</span></a>
+                            <a class="nav-link {{ request()->routeIs('anomalies.*') ? 'is-active' : '' }}" href="{{ route('anomalies.index') }}"><x-vogile-icon name="scan-search"/><span>Deteksi Anomali AI</span></a>
                         @endcan
                     </div>
                 </details>

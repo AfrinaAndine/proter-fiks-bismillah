@@ -30,9 +30,21 @@
             <textarea name="reason" rows="2" required maxlength="1000">{{ old('reason') }}</textarea>
         </label>
         <label class="span-2">Upload Faktur Retur Pembelian (Opsional)
-            <input type="file" name="return_invoice_file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp">
+            <input type="file" id="return-invoice-file" name="return_invoice_file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp">
             <small class="field-hint">Unggah faktur retur dari pemasok. Format PDF, JPG, JPEG, PNG, atau WEBP; ukuran maksimal 10 MB.</small>
         </label>
+    </div>
+
+    <div class="ocr-panel">
+        <div class="ocr-panel-head">
+            <div>
+                <strong>Pemindaian Bukti dengan OCR AI</strong>
+                <p class="field-hint">Pilih faktur retur pada kolom upload di atas, lalu klik Scan. Sistem akan mencocokkan faktur pembelian sumber dan mengisi tanggal serta jumlah barang yang diretur. File yang sudah dipilih tetap tersimpan saat Anda mengajukan retur.</p>
+            </div>
+            <button type="button" class="button button-outline" id="ocr-scan-button">Scan Bukti dengan OCR AI</button>
+        </div>
+        <p class="ocr-status" id="ocr-status" role="status" hidden></p>
+        <ul class="ocr-detail-list" id="ocr-detail-list" hidden></ul>
     </div>
 
     <div class="form-section-heading">
@@ -75,6 +87,13 @@
     const invoiceSelect = document.getElementById('source-purchase');
     const rowsRoot = document.getElementById('return-items');
     const addButton = document.getElementById('add-return-row');
+    const ocrButton = document.getElementById('ocr-scan-button');
+    const ocrStatus = document.getElementById('ocr-status');
+    const ocrDetail = document.getElementById('ocr-detail-list');
+    const returnInvoiceInput = document.getElementById('return-invoice-file');
+    const ocrEndpoint = @json(route('ocr.scan'));
+    const csrfToken = @json(csrf_token());
+    const transactionDateInput = document.querySelector('input[name="transaction_date"]');
 
     const escapeText = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
@@ -192,6 +211,168 @@
     addButton.addEventListener('click', () => {
         rowsRoot.appendChild(createRow(rowsRoot.querySelectorAll('.return-item-row').length));
         refreshRows();
+    });
+
+    function setOcrStatus(message, state) {
+        ocrStatus.textContent = message || '';
+        ocrStatus.hidden = !message;
+        ocrStatus.className = 'ocr-status' + (state ? ` is-${state}` : '');
+    }
+
+    function normalizeText(value) {
+        return String(value ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
+    }
+
+    function findMatchingInvoice(result) {
+        const supplierName = normalizeText(result.supplier?.supplier_name || result.data?.supplier_name);
+        const itemCodes = (result.items || [])
+            .map((item) => item.product_code)
+            .filter((code) => Boolean(code));
+
+        let bestInvoice = null;
+        let bestScore = 0;
+
+        invoices.forEach((invoice) => {
+            const invoiceSupplier = normalizeText(invoice.supplier);
+            let score = 0;
+
+            if (supplierName && invoiceSupplier) {
+                if (invoiceSupplier === supplierName) {
+                    score += 5;
+                } else if (invoiceSupplier.includes(supplierName) || supplierName.includes(invoiceSupplier)) {
+                    score += 3;
+                }
+            }
+
+            itemCodes.forEach((code) => {
+                if ((invoice.products || []).some((product) => product.code === code)) score += 2;
+            });
+
+            if (score > bestScore) {
+                bestScore = score;
+                bestInvoice = invoice;
+            }
+        });
+
+        return bestScore > 0 ? bestInvoice : null;
+    }
+
+    function applyReturnOcr(result) {
+        const data = result.data || {};
+
+        if (data.transaction_date) transactionDateInput.value = data.transaction_date;
+
+        const invoice = findMatchingInvoice(result);
+        if (!invoice) return false;
+
+        invoiceSelect.value = String(invoice.id);
+
+        const seen = new Set();
+        const matchedItems = [];
+
+        (result.items || []).forEach((item) => {
+            if (!item.product_code || seen.has(item.product_code)) return;
+            const product = (invoice.products || []).find((candidate) => candidate.code === item.product_code);
+            if (!product) return;
+
+            seen.add(item.product_code);
+            matchedItems.push({ ...item, available_quantity: Number(product.available_quantity || 0) });
+        });
+
+        rowsRoot.innerHTML = '';
+        for (let index = 0; index < Math.max(1, matchedItems.length); index += 1) {
+            rowsRoot.appendChild(createRow(index));
+        }
+        refreshRows();
+
+        matchedItems.forEach((item, index) => {
+            const row = rowsRoot.querySelectorAll('.return-item-row')[index];
+            if (!row) return;
+
+            const select = row.querySelector('.return-product');
+            const quantity = row.querySelector('.return-quantity');
+            select.value = item.product_code;
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+
+            const maximum = Math.max(0, item.available_quantity);
+            const value = Math.min(Number(item.quantity || 0), maximum);
+            quantity.value = value > 0 ? value : '';
+        });
+
+        syncDuplicateOptions();
+        recalculateReturn();
+
+        return true;
+    }
+
+    function renderOcrDetails(result, invoiceFound) {
+        const data = result.data || {};
+        const lines = [];
+
+        if (data.supplier_name) {
+            lines.push(`Supplier terdeteksi: ${data.supplier_name}`);
+        }
+
+        if (data.invoice_number) {
+            lines.push(`Nomor faktur retur: ${data.invoice_number}`);
+        }
+
+        lines.push(invoiceFound
+            ? 'Faktur pembelian sumber berhasil dicocokkan; jumlah retur terisi sesuai sisa yang dapat diretur.'
+            : 'Faktur pembelian sumber belum dapat dicocokkan otomatis. Pilih faktur secara manual.');
+
+        if (Array.isArray(result.items) && result.items.length > 0) {
+            lines.push(`Barang terdeteksi: ${result.summary.items_matched} cocok dengan master, ${result.summary.items_unmatched} tidak dikenali.`);
+        }
+
+        ocrDetail.innerHTML = lines.map((line) => `<li>${escapeText(line)}</li>`).join('');
+        ocrDetail.hidden = false;
+    }
+
+    ocrButton.addEventListener('click', async () => {
+        const file = returnInvoiceInput.files && returnInvoiceInput.files[0];
+
+        if (!file) {
+            setOcrStatus('Pilih file faktur retur pada kolom upload terlebih dahulu.', 'error');
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('document_type', 'purchase_return');
+
+        ocrButton.disabled = true;
+        setOcrStatus('Memindai dokumen dengan OCR AI... Mohon tunggu.', 'loading');
+        ocrDetail.hidden = true;
+
+        try {
+            const response = await fetch(ocrEndpoint, {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': csrfToken,
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: formData,
+            });
+
+            const payload = await response.json().catch(() => null);
+
+            if (!response.ok || !payload || !payload.success) {
+                const fallback = response.status === 419
+                    ? 'Sesi Anda telah berakhir. Muat ulang halaman lalu coba lagi.'
+                    : 'Pemindaian dokumen gagal. Silakan coba lagi.';
+                throw new Error(payload?.message || fallback);
+            }
+
+            const invoiceFound = applyReturnOcr(payload.result || {});
+            renderOcrDetails(payload.result || {}, invoiceFound);
+            setOcrStatus('Hasil OCR diterapkan. Periksa faktur sumber dan jumlah retur sebelum mengajukan.', 'success');
+        } catch (error) {
+            setOcrStatus(error.message || 'Pemindaian dokumen gagal. Silakan coba lagi.', 'error');
+        } finally {
+            ocrButton.disabled = false;
+        }
     });
 
     if (invoiceSelect.value) refreshRows();

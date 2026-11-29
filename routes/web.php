@@ -1,18 +1,20 @@
 <?php
 
+use App\Http\Controllers\AnomalyController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\ChartOfAccountController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\JournalController;
+use App\Http\Controllers\OcrController;
 use App\Http\Controllers\OperationalExpenseController;
 use App\Http\Controllers\PayablePaymentController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\PurchaseReturnController;
-use App\Http\Controllers\ReportController;
-use App\Http\Controllers\JournalController;
 use App\Http\Controllers\ReceivablePaymentController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SaleController;
 use App\Http\Controllers\SaleReturnController;
 use App\Http\Controllers\SupplierController;
@@ -128,6 +130,11 @@ Route::middleware(['auth', 'employee.active'])->group(function () {
     Route::post('/expenses', [OperationalExpenseController::class, 'store'])
         ->middleware('permission:expenses.manage')->name('expenses.store');
 
+    // Pemindaian bukti transaksi dengan OCR AI. Hanya role yang memiliki
+    // permission ini (Admin Pembelian, Kasir) yang dapat memanggil endpoint.
+    Route::post('/ocr/scan', [OcrController::class, 'scan'])
+        ->middleware('permission:ocr.upload')->name('ocr.scan');
+
     // Laporan operasional yang dihitung dari transaksi tersimpan dan terverifikasi.
     Route::get('/reports/purchases', [ReportController::class, 'purchases'])
         ->middleware('permission:reports.purchase.view')->name('reports.purchases');
@@ -135,7 +142,9 @@ Route::middleware(['auth', 'employee.active'])->group(function () {
         ->middleware('permission:reports.sales.view')->name('reports.sales');
     Route::get('/reports/stock-card', [ReportController::class, 'stockCard'])
         ->middleware('permission:reports.stock-card.view')->name('reports.stock-card');
-    Route::get('/reports/anomalies', [ReportController::class, 'anomalies'])
+    Route::get('/anomalies', [AnomalyController::class, 'index'])
+        ->middleware('permission:anomalies.view')->name('anomalies.index');
+    Route::redirect('/reports/anomalies', '/anomalies')
         ->middleware('permission:anomalies.view')->name('reports.anomalies');
     Route::middleware('permission:reports.financial.view')->group(function () {
         Route::get('/reports/returns', [ReportController::class, 'returns'])->name('reports.returns');

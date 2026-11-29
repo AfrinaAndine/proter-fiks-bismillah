@@ -25,12 +25,12 @@ class VogileAccessSeeder extends Seeder
         }
 
         $roles = [
-            'Admin Pembelian' => ['dashboard.view', 'products.manage', 'suppliers.manage', 'purchases.manage', 'purchase-returns.manage', 'reports.stock-card.view', 'reports.purchase.view'],
+            'Admin Pembelian' => ['dashboard.view', 'products.manage', 'suppliers.manage', 'purchases.manage', 'purchase-returns.manage', 'ocr.upload', 'reports.stock-card.view', 'reports.purchase.view'],
             // Input dan verifikasi pembayaran piutang hanya untuk Admin Piutang.
             'Admin Piutang' => ['dashboard.view', 'receivable-payments.manage', 'receivable-payments.verify', 'receivable-payments.print'],
             // Owner mengelola COA dan karyawan serta melihat beban; tidak mengakses pembayaran utang.
             'Owner' => ['dashboard.view', 'accounts.manage', 'employees.manage', 'expenses.view', 'reports.financial.view', 'reports.purchase.view', 'reports.sales.view', 'reports.stock-card.view', 'anomalies.view'],
-            'Sales' => ['dashboard.view', 'products.view', 'customers.manage', 'sales.manage', 'ocr.upload', 'reports.stock-card.view', 'reports.sales.view'],
+            'Sales' => ['dashboard.view', 'products.view', 'customers.manage', 'sales.manage', 'reports.stock-card.view', 'reports.sales.view'],
             'Admin Penjualan' => ['dashboard.view', 'products.view', 'sale-returns.manage', 'sales.verify', 'reports.stock-card.view', 'reports.sales.view', 'sales-invoices.print', 'sale-returns.print'],
             'Kasir' => ['dashboard.view', 'expenses.manage'],
             // Input dan verifikasi pembayaran hutang hanya untuk Kepala Admin.
