@@ -4,8 +4,8 @@ namespace App\Services;
 
 use App\Models\PayablePayment;
 use App\Models\Purchase;
-use App\Models\ReceivablePayment;
 use App\Models\PurchaseReturn;
+use App\Models\ReceivablePayment;
 use App\Models\Sale;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
@@ -79,9 +79,12 @@ class VerificationService
             $return->load('details');
 
             $fifoValue = (float) $return->details->sum('cost_subtotal');
-            if (abs($fifoValue - (float) $return->taxable_amount) > 0.01) {
+            // Nilai bersih retur = DPP Kena PPN + DPP Non-PPN; harus sama dengan nilai layer FIFO
+            // yang dikembalikan agar kredit persediaan seimbang dengan debit kas/utang + PPN.
+            $netBase = max(0, round((float) $return->total - (float) $return->tax_amount, 2));
+            if (abs($fifoValue - $netBase) > 0.01) {
                 throw ValidationException::withMessages([
-                    'journal' => 'Nilai DPP retur pemasok berbeda dari biaya layer FIFO. Jurnal otomatis dihentikan agar nilai persediaan tidak salah; periksa alokasi biaya angkut/diskon pada faktur asal.',
+                    'journal' => 'Nilai bersih retur pemasok berbeda dari biaya layer FIFO. Jurnal otomatis dihentikan agar nilai persediaan tidak salah; periksa alokasi biaya angkut/diskon pada faktur asal.',
                 ]);
             }
 
@@ -89,8 +92,9 @@ class VerificationService
             $this->journals->postTaxedPair(
                 'purchase_return', $return->purchase->payment_type, 'purchase_return', $return->getKey(),
                 $return->transaction_date->toDateString(), 'Retur Pembelian '.$return->getKey(),
-                (float) $return->taxable_amount, (float) $return->tax_amount,
+                $netBase, (float) $return->tax_amount,
             );
+
             return $return;
         });
     }
@@ -112,6 +116,7 @@ class VerificationService
                 'payable_payment', $payment->payment_method ?: 'cash', 'payable_payment', $payment->getKey(),
                 $payment->transaction_date->toDateString(), 'Pembayaran Utang '.$payment->getKey(), (float) $payment->total,
             );
+
             return $payment;
         });
     }
@@ -133,10 +138,10 @@ class VerificationService
                 'receivable_payment', 'default', 'receivable_payment', $payment->getKey(),
                 $payment->transaction_date->toDateString(), 'Pembayaran Piutang '.$payment->getKey(), (float) $payment->total,
             );
+
             return $payment;
         });
     }
-
 
     /** Menolak transaksi tanpa menghasilkan dampak persediaan atau jurnal. */
     public function reject(Model $transaction, User $reviewer, string $reason): Model
@@ -145,6 +150,7 @@ class VerificationService
             $transaction = $transaction->newQuery()->lockForUpdate()->findOrFail($transaction->getKey());
             $this->ensureReviewable($transaction, $reviewer);
             $transaction->update(['status' => 'rejected', 'reviewed_by' => $reviewer->getKey(), 'reviewed_at' => now(), 'rejection_reason' => $reason]);
+
             return $transaction;
         });
     }

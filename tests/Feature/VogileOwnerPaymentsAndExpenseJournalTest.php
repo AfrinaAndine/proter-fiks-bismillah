@@ -25,14 +25,16 @@ class VogileOwnerPaymentsAndExpenseJournalTest extends TestCase
         $this->seed([VogileAccessSeeder::class, VogileCoaSeeder::class]);
     }
 
-    public function test_owner_inputs_payable_payments_while_admin_pembelian_does_not(): void
+    public function test_only_head_admin_inputs_and_reviews_payable_payments(): void
     {
         $owner = $this->makeUser('Owner', 'owner-payable-input');
         $buyer = $this->makeUser('Admin Pembelian', 'buyer-no-payable-input');
         $headAdmin = $this->makeUser('Kepala Admin', 'head-admin-payable-input');
 
-        $this->assertTrue($owner->can('payable-payments.manage'));
+        $this->assertFalse($owner->can('payable-payments.manage'));
+        $this->assertFalse($owner->can('payable-payments.verify'));
         $this->assertFalse($buyer->can('payable-payments.manage'));
+        $this->assertTrue($headAdmin->can('payable-payments.manage'));
         $this->assertTrue(Role::findByName('Kepala Admin', 'web')->hasPermissionTo('payable-payments.verify'));
         $this->assertFalse(Role::findByName('Admin Piutang', 'web')->hasPermissionTo('payable-payments.verify'));
         $this->assertTrue(Role::findByName('Admin Piutang', 'web')->hasPermissionTo('receivable-payments.verify'));
@@ -54,23 +56,20 @@ class VogileOwnerPaymentsAndExpenseJournalTest extends TestCase
             'created_by' => $buyer->getKey(),
         ]);
 
-        $this->actingAs($owner)->get(route('payable-payments.create'))->assertOk()->assertSee('Sumber Dana')->assertSee('Kas')->assertSee('Bank');
+        $this->actingAs($headAdmin)->get(route('payable-payments.create'))->assertOk()->assertSee('Sumber Dana')->assertSee('Kas')->assertSee('Bank');
+        $this->actingAs($owner)->get(route('payable-payments.create'))->assertForbidden();
         $this->actingAs($buyer)->get(route('payable-payments.create'))->assertForbidden();
 
         $this->actingAs($headAdmin)->get(route('payable-payments.index'))
             ->assertOk()
-            ->assertSee('Verifikasi Pembayaran Utang')
-            ->assertDontSee('Input Pembayaran Utang');
-
-        $this->actingAs($owner)->get(route('payable-payments.index'))
-            ->assertOk()
-            ->assertSee('Pembayaran Utang')
-            ->assertSee('Input Pembayaran Utang');
+            ->assertSee('Pembayaran Hutang')
+            ->assertSee('Input Pembayaran Hutang')
+            ->assertSee('No. Pembayaran');
+        $this->actingAs($owner)->get(route('payable-payments.index'))->assertForbidden();
     }
 
-    public function test_owner_can_submit_payable_payment_using_bank_and_head_admin_verifies_journal(): void
+    public function test_head_admin_can_submit_payable_payment_using_bank_and_verify_journal(): void
     {
-        $owner = $this->makeUser('Owner', 'owner-payable-bank');
         $headAdmin = $this->makeUser('Kepala Admin', 'head-admin-payable-bank');
         $supplier = Supplier::create([
             'supplier_code' => 'VD-00000000000000000092',
@@ -92,7 +91,7 @@ class VogileOwnerPaymentsAndExpenseJournalTest extends TestCase
             'created_by' => $headAdmin->getKey(),
         ]);
 
-        $this->actingAs($owner)->post(route('payable-payments.store'), [
+        $this->actingAs($headAdmin)->post(route('payable-payments.store'), [
             'purchase_invoice_number' => 'PM-00000000000000000092',
             'transaction_date' => '2026-11-23',
             'payment_method' => 'bank',

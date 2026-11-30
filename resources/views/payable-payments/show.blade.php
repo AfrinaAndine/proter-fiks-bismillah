@@ -62,7 +62,7 @@
         <div><span>Subtotal Barang</span><strong>Rp {{ number_format((float) $purchase->details->sum('subtotal'), 2, ',', '.') }}</strong></div>
         <div><span>Biaya Angkut</span><strong>Rp {{ number_format((float) $purchase->shipping_cost, 2, ',', '.') }}</strong></div>
         <div><span>Diskon Pembelian</span><strong>Rp {{ number_format((float) $purchase->purchase_discount, 2, ',', '.') }}</strong></div>
-        <div><span>PPN {{ number_format((float) $purchase->tax_rate, 2, ',', '.') }}%</span><strong>Rp {{ number_format((float) $purchase->tax_amount, 2, ',', '.') }}</strong></div>
+        <div><span>Total PPN</span><strong>Rp {{ number_format((float) $purchase->tax_amount, 2, ',', '.') }}</strong></div>
         <div class="transaction-grand-total"><span>Total Faktur Pembelian</span><strong>Rp {{ number_format((float) $purchase->total, 2, ',', '.') }}</strong></div>
     </div>
 </section>
@@ -87,7 +87,7 @@
     <div class="verification-actions verification-detail-actions">
         <form method="post" action="{{ route('payable-payments.verify', $payment) }}" class="verification-approve-form">
             @csrf
-            <button type="submit">Setuju</button>
+            <button type="submit">Setujui Pembayaran</button>
         </form>
         <button type="button" class="danger verification-reject-trigger" data-open-reject-dialog data-reject-url="{{ route('payable-payments.reject', $payment) }}" data-reject-label="pembayaran hutang ini">Tolak</button>
     </div>

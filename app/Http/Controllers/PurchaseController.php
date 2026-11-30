@@ -6,6 +6,7 @@ use App\Http\Requests\StorePurchaseRequest;
 use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\Supplier;
+use App\Models\Tax;
 use App\Services\PurchaseService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
@@ -21,8 +22,9 @@ class PurchaseController extends Controller
     public function create(): View
     {
         return view('purchases.create', [
-            'products' => Product::orderBy('name')->get(),
+            'products' => Product::query()->with('tax')->orderBy('name')->get(),
             'suppliers' => Supplier::orderBy('name')->get(),
+            'taxes' => Tax::query()->where('is_active', true)->orderBy('rate')->orderBy('name')->get(),
         ]);
     }
 

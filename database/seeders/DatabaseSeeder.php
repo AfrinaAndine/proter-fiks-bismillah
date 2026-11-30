@@ -12,6 +12,6 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call([VogileAccessSeeder::class, VogileCoaSeeder::class]);
+        $this->call([VogileAccessSeeder::class, VogileCoaSeeder::class, VogileTaxSeeder::class]);
     }
 }

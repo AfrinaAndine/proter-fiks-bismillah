@@ -37,7 +37,7 @@ class VogileOpeningStockTest extends TestCase
 
         $response = $this->actingAs($buyer)->post(route('products.store'), [
             'name' => 'Benang Saldo Awal',
-            'category' => 'Bahan Baku',
+            'category' => 'Food',
             'unit_price' => 150000,
             'opening_stock_quantity' => 100,
             'opening_stock_date' => '2026-01-01',
@@ -77,7 +77,7 @@ class VogileOpeningStockTest extends TestCase
         $this->actingAs($buyer)->from(route('products.create'))
             ->post(route('products.store'), [
                 'name' => 'Barang Tanpa Nilai Awal',
-                'category' => 'Bahan Baku',
+                'category' => 'Food',
                 'unit_price' => 150000,
                 'opening_stock_quantity' => 5,
                 'opening_stock_date' => null,
@@ -95,7 +95,7 @@ class VogileOpeningStockTest extends TestCase
 
         $this->actingAs($buyer)->post(route('products.store'), [
             'name' => 'Barang Stok Tetap',
-            'category' => 'Bahan Baku',
+            'category' => 'Food',
             'unit_price' => 150000,
             'opening_stock_quantity' => 8,
             'opening_stock_date' => '2026-01-01',
@@ -106,7 +106,7 @@ class VogileOpeningStockTest extends TestCase
 
         $this->actingAs($buyer)->put(route('products.update', $product), [
             'name' => 'Barang Stok Tetap Revisi',
-            'category' => 'Bahan Baku',
+            'category' => 'Food',
             'unit_price' => 160000,
             'opening_stock_quantity' => 80,
             'opening_stock_date' => '2026-02-01',
@@ -131,7 +131,7 @@ class VogileOpeningStockTest extends TestCase
 
         $this->actingAs($buyer)->post(route('products.store'), [
             'name' => 'Kain Saldo Awal',
-            'category' => 'Bahan Baku',
+            'category' => 'Food',
             'unit_price' => 200000,
             'opening_stock_quantity' => 12,
             'opening_stock_date' => '2026-01-01',
@@ -157,7 +157,7 @@ class VogileOpeningStockTest extends TestCase
 
         $this->actingAs($buyer)->post(route('products.store'), [
             'name' => 'Barang FIFO Pembuka',
-            'category' => 'Bahan Baku',
+            'category' => 'Food',
             'unit_price' => 200000,
             'opening_stock_quantity' => 10,
             'opening_stock_date' => '2026-01-01',

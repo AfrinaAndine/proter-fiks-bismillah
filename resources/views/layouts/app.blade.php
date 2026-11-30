@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/vogile.css') }}?v=20261129-anomaly-ai">
+    <link rel="stylesheet" href="{{ asset('css/vogile.css') }}?v=20261130-tax-master">
 </head>
 <body class="app-shell">
     <input type="checkbox" id="sidebar-toggle" class="sidebar-toggle-input" aria-hidden="true">
@@ -26,8 +26,8 @@
                 </a>
             @endcan
 
-            @if(auth()->user()->can('employees.manage') || auth()->user()->can('products.view') || auth()->user()->can('products.manage') || auth()->user()->can('customers.manage') || auth()->user()->can('suppliers.manage') || auth()->user()->can('accounts.manage'))
-                <details class="nav-group" {{ request()->routeIs('employees.*', 'products.*', 'customers.*', 'suppliers.*', 'accounts.*') ? 'open' : '' }}>
+            @if(auth()->user()->can('employees.manage') || auth()->user()->can('products.view') || auth()->user()->can('products.manage') || auth()->user()->can('customers.manage') || auth()->user()->can('suppliers.manage') || auth()->user()->can('taxes.manage') || auth()->user()->can('accounts.manage'))
+                <details class="nav-group" {{ request()->routeIs('employees.*', 'products.*', 'customers.*', 'suppliers.*', 'taxes.*', 'accounts.*') ? 'open' : '' }}>
                     <summary class="nav-group-toggle"><x-vogile-icon name="database"/><span>Master Data</span><x-vogile-icon name="chevron-down"/></summary>
                     <div class="nav-submenu">
                         @can('employees.manage')
@@ -41,6 +41,9 @@
                         @endcan
                         @can('suppliers.manage')
                             <a class="nav-link {{ request()->routeIs('suppliers.*') ? 'is-active' : '' }}" href="{{ route('suppliers.index') }}"><x-vogile-icon name="truck"/><span>Pemasok</span></a>
+                        @endcan
+                        @can('taxes.manage')
+                            <a class="nav-link {{ request()->routeIs('taxes.*') ? 'is-active' : '' }}" href="{{ route('taxes.index') }}"><x-vogile-icon name="receipt"/><span>Pajak</span></a>
                         @endcan
                         @can('accounts.manage')
                             <a class="nav-link {{ request()->routeIs('accounts.*') ? 'is-active' : '' }}" href="{{ route('accounts.index') }}"><x-vogile-icon name="book-open"/><span>Akun (COA)</span></a>

@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\Supplier;
 use App\Models\User;
 use Database\Seeders\VogileAccessSeeder;
+use Database\Seeders\VogileTaxSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
@@ -23,7 +24,7 @@ class VogileOcrScanTest extends TestCase
     {
         parent::setUp();
 
-        $this->seed(VogileAccessSeeder::class);
+        $this->seed([VogileAccessSeeder::class, VogileTaxSeeder::class]);
         config([
             'services.gemini.api_key' => 'test-gemini-key',
             'services.gemini.model' => 'gemini-2.5-flash',
@@ -171,6 +172,147 @@ class VogileOcrScanTest extends TestCase
         $this->assertSame('cash', $result['data']['payment_type']);
         $this->assertSame($supplier->getKey(), $result['supplier']['supplier_code']);
         $this->assertSame(1, $result['summary']['items_unmatched']);
+    }
+
+    public function test_ocr_item_tax_defaults_from_master_and_flags_document_conflicts(): void
+    {
+        $buyer = $this->makeUser('Admin Pembelian', 'ocr.item-tax');
+        $taxable = Product::create([
+            'code' => 'BR-OCR-TAXABLE',
+            'name' => 'Kertas Kena PPN',
+            'category' => 'Bahan Baku',
+            'unit' => 'RIM',
+            'stock_quantity' => 0,
+            'unit_price' => 50000,
+            'is_taxable' => true,
+            'tax_rate' => 11,
+        ]);
+        $nonTaxable = Product::create([
+            'code' => 'BR-OCR-NON-TAX',
+            'name' => 'Jaminan Embalase',
+            'category' => 'Kemasan',
+            'unit' => 'PCS',
+            'stock_quantity' => 0,
+            'unit_price' => 2000,
+            'is_taxable' => false,
+            'tax_rate' => 0,
+        ]);
+
+        $this->fakeGemini([
+            'supplier_name' => null,
+            'items' => [
+                ['product_name' => 'Kertas Kena PPN', 'quantity' => 2, 'unit_price' => 50000, 'is_taxable' => false],
+                ['product_name' => 'Jaminan Embalase', 'quantity' => 10, 'unit_price' => 2000, 'is_taxable' => false],
+                ['product_name' => 'Barang Tanpa Master', 'quantity' => 1, 'unit_price' => 10000, 'is_taxable' => false],
+            ],
+        ]);
+
+        $response = $this->actingAs($buyer)->postJson(route('ocr.scan'), [
+            'document_type' => 'purchase',
+            'file' => UploadedFile::fake()->create('struk-pajak.jpg', 200, 'image/jpeg'),
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('result.items.0.product_code', $taxable->getKey())
+            ->assertJsonPath('result.items.0.is_taxable', true)
+            ->assertJsonPath('result.items.0.document_is_taxable', false)
+            ->assertJsonPath('result.items.0.tax_conflict', true)
+            ->assertJsonPath('result.items.1.product_code', $nonTaxable->getKey())
+            ->assertJsonPath('result.items.1.is_taxable', false)
+            ->assertJsonPath('result.items.1.document_is_taxable', false)
+            ->assertJsonPath('result.items.1.tax_conflict', false)
+            ->assertJsonPath('result.items.2.is_taxable', false)
+            ->assertJsonPath('result.items.2.tax_conflict', false)
+            ->assertJsonPath('result.summary.items_taxable', 1)
+            ->assertJsonPath('result.summary.items_non_taxable', 2)
+            ->assertJsonPath('result.summary.tax_conflicts', 1);
+
+        Http::assertSent(function (Request $request): bool {
+            $prompt = collect($request->data()['contents'][0]['parts'])->firstWhere('text')['text'] ?? '';
+
+            return str_contains($prompt, 'is_taxable')
+                && str_contains($prompt, 'DPP/PPN')
+                && str_contains($prompt, 'jaminan embalase');
+        });
+    }
+
+    public function test_ocr_detects_item_tax_rates_and_compares_them_with_master_rates(): void
+    {
+        $buyer = $this->makeUser('Admin Pembelian', 'ocr.dynamic-rates');
+        $eleven = Product::create([
+            'code' => 'BR-OCR-RATE-11', 'name' => 'Barang Tarif Sebelas', 'category' => 'Bahan Baku',
+            'unit' => 'PCS', 'stock_quantity' => 0, 'unit_price' => 1000, 'is_taxable' => true, 'tax_rate' => 11,
+            'tax_id' => \App\Models\Tax::query()->where('code', 'PPN-11')->value('id'),
+        ]);
+        $twelve = Product::create([
+            'code' => 'BR-OCR-RATE-12', 'name' => 'Barang Tarif Dua Belas', 'category' => 'Bahan Baku',
+            'unit' => 'PCS', 'stock_quantity' => 0, 'unit_price' => 2000, 'is_taxable' => true, 'tax_rate' => 12,
+            'tax_id' => \App\Models\Tax::query()->create(['code' => 'PPN-12', 'name' => 'PPN 12%', 'rate' => 12, 'is_active' => true])->id,
+        ]);
+        $zero = Product::create([
+            'code' => 'BR-OCR-RATE-0', 'name' => 'Barang Tanpa PPN', 'category' => 'Kemasan',
+            'unit' => 'PCS', 'stock_quantity' => 0, 'unit_price' => 500, 'is_taxable' => false, 'tax_rate' => 0,
+        ]);
+
+        $this->fakeGemini([
+            'tax_rate' => 11,
+            'items' => [
+                ['product_name' => $eleven->name, 'quantity' => 1, 'unit_price' => 1000, 'tax_rate' => '1.1%'],
+                ['product_name' => $twelve->name, 'quantity' => 1, 'unit_price' => 2000, 'tax_rate' => 12],
+                ['product_name' => $zero->name, 'quantity' => 1, 'unit_price' => 500, 'tax_rate' => 0],
+            ],
+        ]);
+
+        $response = $this->actingAs($buyer)->postJson(route('ocr.scan'), [
+            'document_type' => 'purchase',
+            'file' => UploadedFile::fake()->create('tarif-campuran.jpg', 200, 'image/jpeg'),
+        ])->assertOk();
+
+        $response->assertJsonPath('result.items.0.tax_rate', 11)
+            ->assertJsonPath('result.items.0.tax_id', $eleven->tax_id)
+            ->assertJsonPath('result.items.0.master_tax_rate', 11)
+            ->assertJsonPath('result.items.0.document_tax_rate', 1.1)
+            ->assertJsonPath('result.items.0.tax_conflict', true)
+            ->assertJsonPath('result.items.1.tax_rate', 12)
+            ->assertJsonPath('result.items.1.document_tax_rate', 12)
+            ->assertJsonPath('result.items.1.tax_conflict', false)
+            ->assertJsonPath('result.items.2.tax_rate', 0)
+            ->assertJsonPath('result.items.2.tax_conflict', false)
+            ->assertJsonPath('result.summary.tax_conflicts', 1);
+    }
+
+    public function test_return_ocr_uses_source_purchase_tax_snapshot_and_reports_conflicts(): void
+    {
+        $buyer = $this->makeUser('Admin Pembelian', 'ocr.return-source-tax');
+        $oldTax = \App\Models\Tax::query()->create(['code' => 'PPN-11-OLD', 'name' => 'PPN 11 Lama', 'rate' => 11, 'is_active' => false]);
+        $newTax = \App\Models\Tax::query()->create(['code' => 'PPN-12-NEW', 'name' => 'PPN 12 Baru', 'rate' => 12, 'is_active' => true]);
+        $product = Product::create([
+            'code' => 'BR-OCR-RETURN-SOURCE', 'name' => 'Barang Retur Pajak', 'category' => 'Food',
+            'unit' => 'PCS', 'stock_quantity' => 0, 'unit_price' => 1000, 'is_taxable' => true, 'tax_rate' => 12, 'tax_id' => $newTax->id,
+        ]);
+        $supplier = Supplier::create(['supplier_code' => 'VD-00000000000000000301', 'name' => 'Supplier Retur Pajak']);
+        $purchase = \App\Models\Purchase::create([
+            'invoice_number' => 'INV-OCR-RETURN-SOURCE', 'supplier_code' => $supplier->getKey(), 'transaction_date' => '2026-11-20',
+            'payment_type' => 'credit', 'total' => 1110, 'tax_rate' => 11, 'tax_amount' => 110, 'shipping_cost' => 0, 'purchase_discount' => 0, 'status' => 'verified',
+        ]);
+        $purchase->details()->create([
+            'product_code' => $product->getKey(), 'quantity' => 1, 'unit_price' => 1000, 'subtotal' => 1000,
+            'is_taxable' => true, 'tax_rate' => 11, 'tax_id' => $oldTax->id, 'tax_amount' => 110,
+        ]);
+        $this->fakeGemini([
+            'supplier_name' => $supplier->name,
+            'items' => [['product_name' => $product->name, 'quantity' => 1, 'unit_price' => 1000, 'tax_rate' => 12]],
+        ]);
+
+        $this->actingAs($buyer)->postJson(route('ocr.scan'), [
+            'document_type' => 'purchase_return', 'purchase_invoice_number' => $purchase->getKey(),
+            'file' => UploadedFile::fake()->create('retur-pajak.jpg', 200, 'image/jpeg'),
+        ])->assertOk()
+            ->assertJsonPath('result.items.0.tax_id', $oldTax->id)
+            ->assertJsonPath('result.items.0.tax_rate', 11)
+            ->assertJsonPath('result.items.0.master_tax_rate', 11)
+            ->assertJsonPath('result.items.0.document_tax_rate', 12)
+            ->assertJsonPath('result.items.0.tax_conflict', true);
     }
 
     public function test_roles_without_ocr_permission_cannot_call_ocr_endpoint(): void

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreProductRequest;
 use App\Models\InventoryLayer;
 use App\Models\Product;
+use App\Models\Tax;
 use App\Services\CodeGeneratorService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -14,17 +15,22 @@ class ProductController extends Controller
 {
     public function index(): View
     {
-        return view('products.index', ['products' => Product::query()->orderBy('name')->paginate(20)]);
+        return view('products.index', ['products' => Product::query()->with('tax')->orderBy('name')->paginate(20)]);
     }
 
     public function create(): View
     {
-        return view('products.form', ['product' => new Product()]);
+        $defaultTax = Tax::query()->where('code', 'PPN-11')->where('is_active', true)->first();
+
+        return view('products.form', ['product' => new Product(['is_taxable' => true, 'tax_rate' => 11, 'tax_id' => $defaultTax?->getKey()]), 'taxes' => Tax::query()->where('is_active', true)->orderBy('rate')->orderBy('name')->get()]);
     }
 
     public function store(StoreProductRequest $request, CodeGeneratorService $codes): RedirectResponse
     {
         $data = $request->validated();
+        if (array_key_exists('tax_rate', $data)) {
+            $data['is_taxable'] = (float) $data['tax_rate'] > 0;
+        }
         $openingQuantity = round((float) $data['opening_stock_quantity'], 2);
         $openingDate = $data['opening_stock_date'] ?? null;
         $openingUnitCost = isset($data['opening_unit_cost']) ? round((float) $data['opening_unit_cost'], 6) : null;
@@ -59,14 +65,24 @@ class ProductController extends Controller
 
     public function edit(Product $product): View
     {
-        return view('products.form', compact('product'));
+        $product->load('tax');
+        $taxes = Tax::query()->where('is_active', true)->orderBy('rate')->orderBy('name')->get();
+        if ($product->tax && ! $taxes->contains('id', $product->tax_id)) {
+            $taxes->push($product->tax);
+        }
+
+        return view('products.form', compact('product', 'taxes'));
     }
 
     public function update(StoreProductRequest $request, Product $product): RedirectResponse
     {
-        // FormRequest update hanya memvalidasi nama, kategori, dan harga jual.
-        // Saldo stok maupun data saldo awal tidak diterima dari request update.
-        $product->update($request->validated());
+        // FormRequest update tidak memvalidasi saldo stok maupun data saldo awal.
+        // Tarif PPN barang boleh diubah; baris transaksi lama menyimpan tarif pajaknya sendiri.
+        $data = $request->validated();
+        if (array_key_exists('tax_rate', $data)) {
+            $data['is_taxable'] = (float) $data['tax_rate'] > 0;
+        }
+        $product->update($data);
 
         return redirect()->route('products.index')->with('status', 'Data barang berhasil diperbarui. Saldo stok tetap dikelola melalui transaksi.');
     }

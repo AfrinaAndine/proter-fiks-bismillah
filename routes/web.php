@@ -18,6 +18,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SaleController;
 use App\Http\Controllers\SaleReturnController;
 use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\TaxController;
 use App\Http\Controllers\VerificationController;
 use Illuminate\Support\Facades\Route;
 
@@ -56,6 +57,10 @@ Route::middleware(['auth', 'employee.active'])->group(function () {
         ->except(['show', 'destroy'])->middleware('permission:customers.manage');
     Route::resource('suppliers', SupplierController::class)
         ->except(['show', 'destroy'])->middleware('permission:suppliers.manage');
+    Route::resource('taxes', TaxController::class)
+        ->except(['show'])->middleware('permission:taxes.manage');
+    Route::patch('/taxes/{tax}/toggle-active', [TaxController::class, 'toggleActive'])
+        ->middleware('permission:taxes.manage')->name('taxes.toggle-active');
 
     // Semua modul transaksi bersifat create-only: data transaksi tidak memiliki
     // route update atau delete. Route index/show dipertahankan hanya untuk baca,

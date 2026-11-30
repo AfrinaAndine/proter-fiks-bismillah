@@ -7,6 +7,7 @@ use App\Services\OcrTransactionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 use Throwable;
 
 class OcrController extends Controller
@@ -16,10 +17,11 @@ class OcrController extends Controller
         $validated = $request->validate([
             'file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
             'document_type' => ['required', 'string', 'in:'.implode(',', OcrTransactionService::DOCUMENT_TYPES)],
+            'purchase_invoice_number' => ['nullable', 'string', Rule::exists('purchases', 'invoice_number')],
         ]);
 
         try {
-            $result = $service->scan($validated['file'], $validated['document_type']);
+            $result = $service->scan($validated['file'], $validated['document_type'], $validated['purchase_invoice_number'] ?? null);
 
             return response()->json([
                 'success' => true,

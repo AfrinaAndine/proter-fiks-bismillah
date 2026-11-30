@@ -64,12 +64,12 @@ class VogilePayablePaymentAccessAndExpenseJournalTest extends TestCase
         $this->actingAs($headAdmin)->get(route('payable-payments.index'))
             ->assertOk()
             ->assertSee('Pembayaran Hutang')
-            ->assertSee('Input Pembayaran Hutang')->assertSee('Nomor Pembayaran');
+            ->assertSee('Input Pembayaran Hutang')->assertSee('No. Pembayaran');
 
         $this->actingAs($headAdmin)->get(route('payable-payments.verification-index'))
             ->assertOk()
             ->assertSee('Verif Hutang')
-            ->assertSee('Tidak ada pembayaran utang yang menunggu verifikasi.');
+            ->assertSee('Belum ada pengajuan pembayaran utang yang menunggu verifikasi.');
 
         $this->actingAs($owner)->get(route('payable-payments.index'))->assertForbidden();
         $this->actingAs($owner)->get(route('payable-payments.verification-index'))->assertForbidden();

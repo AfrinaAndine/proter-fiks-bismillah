@@ -17,7 +17,7 @@ class VogileAccessSeeder extends Seeder
             'sale-returns.manage', 'receivable-payments.manage', 'receivable-payments.verify',
             'expenses.manage', 'expenses.view', 'reports.financial.view', 'reports.purchase.view', 'reports.sales.view', 'reports.stock-card.view', 'anomalies.view', 'ocr.upload',
             'sales-invoices.print', 'sale-returns.print', 'receivable-payments.print',
-            'suppliers.manage',
+            'suppliers.manage', 'taxes.manage',
         ];
 
         foreach ($permissions as $permission) {
@@ -25,16 +25,16 @@ class VogileAccessSeeder extends Seeder
         }
 
         $roles = [
-            'Admin Pembelian' => ['dashboard.view', 'products.manage', 'suppliers.manage', 'purchases.manage', 'purchase-returns.manage', 'ocr.upload', 'reports.stock-card.view', 'reports.purchase.view'],
+            'Admin Pembelian' => ['dashboard.view', 'products.manage', 'suppliers.manage', 'taxes.manage', 'purchases.manage', 'purchase-returns.manage', 'ocr.upload', 'reports.stock-card.view', 'reports.purchase.view'],
             // Input dan verifikasi pembayaran piutang hanya untuk Admin Piutang.
             'Admin Piutang' => ['dashboard.view', 'receivable-payments.manage', 'receivable-payments.verify', 'receivable-payments.print'],
             // Owner mengelola COA dan karyawan serta melihat beban; tidak mengakses pembayaran utang.
-            'Owner' => ['dashboard.view', 'accounts.manage', 'employees.manage', 'expenses.view', 'reports.financial.view', 'reports.purchase.view', 'reports.sales.view', 'reports.stock-card.view', 'anomalies.view'],
+            'Owner' => ['dashboard.view', 'accounts.manage', 'employees.manage', 'taxes.manage', 'expenses.view', 'reports.financial.view', 'reports.purchase.view', 'reports.sales.view', 'reports.stock-card.view', 'anomalies.view'],
             'Sales' => ['dashboard.view', 'products.view', 'customers.manage', 'sales.manage', 'reports.stock-card.view', 'reports.sales.view'],
             'Admin Penjualan' => ['dashboard.view', 'products.view', 'sale-returns.manage', 'sales.verify', 'reports.stock-card.view', 'reports.sales.view', 'sales-invoices.print', 'sale-returns.print'],
             'Kasir' => ['dashboard.view', 'expenses.manage'],
             // Input dan verifikasi pembayaran hutang hanya untuk Kepala Admin.
-            'Kepala Admin' => ['dashboard.view', 'purchases.verify', 'purchase-returns.verify', 'payable-payments.manage', 'payable-payments.verify'],
+            'Kepala Admin' => ['dashboard.view', 'taxes.manage', 'purchases.verify', 'purchase-returns.verify', 'payable-payments.manage', 'payable-payments.verify'],
         ];
 
         foreach ($roles as $name => $rolePermissions) {

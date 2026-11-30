@@ -18,8 +18,6 @@ class StorePurchaseRequest extends FormRequest
             'supplier_code' => ['required', 'exists:suppliers,supplier_code'],
             'payment_type' => ['required', 'in:cash,credit'],
             'due_date' => ['nullable', 'date', 'after_or_equal:transaction_date'],
-            'tax_mode' => ['nullable', 'in:exclusive,inclusive,non_tax'],
-            'tax_rate' => ['nullable', 'numeric', 'between:0,100'],
             'shipping_cost' => ['nullable', 'numeric', 'gte:0'],
             'purchase_discount' => ['nullable', 'numeric', 'gte:0'],
             // Dokumen struk/faktur pemasok; bersifat opsional agar alur pembelian lama tetap dapat digunakan.
@@ -28,6 +26,9 @@ class StorePurchaseRequest extends FormRequest
             'items.*.product_code' => ['required', 'exists:products,code', 'distinct'],
             'items.*.quantity' => ['required', 'numeric', 'gt:0'],
             'items.*.unit_price' => ['required', 'numeric', 'gte:0'],
+            'items.*.is_taxable' => ['nullable', 'boolean'],
+            'items.*.tax_id' => ['nullable', 'integer', 'exists:taxes,id,is_active,1'],
+            'items.*.tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
         ];
     }
 }

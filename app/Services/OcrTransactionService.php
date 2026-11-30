@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\OcrException;
 use App\Models\Product;
+use App\Models\Purchase;
 use App\Models\Supplier;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\UploadedFile;
@@ -27,7 +28,7 @@ class OcrTransactionService
      * Pindai dokumen bukti transaksi dengan Gemini Multimodal lalu lengkapi
      * hasilnya dengan pencocokan master data (supplier dan barang).
      */
-    public function scan(UploadedFile $file, string $documentType): array
+    public function scan(UploadedFile $file, string $documentType, ?string $sourcePurchaseNumber = null): array
     {
         if (! in_array($documentType, self::DOCUMENT_TYPES, true)) {
             throw new OcrException('Jenis dokumen OCR tidak dikenali.', 422);
@@ -94,7 +95,7 @@ class OcrTransactionService
 
         $extracted = $this->decodeResponse($response->json());
 
-        return ['document_type' => $documentType] + $this->enrichPurchase($extracted);
+        return ['document_type' => $documentType] + $this->enrichPurchase($extracted, $documentType, $sourcePurchaseNumber);
     }
 
     private function buildPrompt(string $documentType): string
@@ -111,11 +112,16 @@ class OcrTransactionService
 
         return $common."\n\nDokumen ini adalah faktur/nota {$label}. "
             ."Ekstrak ke struktur JSON berikut:\n"
-            .'{"supplier_name": string|null, "invoice_number": string|null, "transaction_date": "YYYY-MM-DD"|null, "due_date": "YYYY-MM-DD"|null, "payment_type": "cash"|"credit"|null, "tax_mode": "exclusive"|"inclusive"|"non_tax"|null, "tax_rate": number|null, "tax_amount": number|null, "shipping_cost": number|null, "purchase_discount": number|null, "total": number|null, "items": [{"product_name": string, "quantity": number|null, "unit_price": number|null, "subtotal": number|null}]}'
+            .'{"supplier_name": string|null, "invoice_number": string|null, "transaction_date": "YYYY-MM-DD"|null, "due_date": "YYYY-MM-DD"|null, "payment_type": "cash"|"credit"|null, "tax_mode": "exclusive"|"inclusive"|"non_tax"|null, "tax_rate": number|null, "tax_amount": number|null, "shipping_cost": number|null, "purchase_discount": number|null, "total": number|null, "items": [{"product_name": string, "quantity": number|null, "unit_price": number|null, "subtotal": number|null, "is_taxable": true|false|null, "tax_rate": number|null}]}'
             ."\n\npayment_type bernilai cash bila pembayaran tunai/lunas dan credit bila tempo/kredit. "
             .'tax_mode exclusive bila PPN ditambahkan di luar harga barang, inclusive bila harga sudah termasuk PPN, '
-            .'dan non_tax bila tidak ada pajak. tax_rate berupa persen (contoh 11). '
-            .'items berisi semua baris barang pada dokumen.';
+            .'dan non_tax bila tidak ada pajak. tax_rate dan tax_rate tiap item berupa persen (contoh 1.1, 11, atau 12); isi 0 untuk Non-PPN. '
+            .'items berisi semua baris barang pada dokumen. '
+            .'is_taxable pada tiap item menunjukkan apakah barang itu dikenai PPN menurut dokumen: '
+            .'tentukan dari kolom PPN per barang, rincian DPP/PPN di footer, atau keterangan status pajak barang; '
+            .'isi false untuk barang yang berada di luar DPP kena pajak (misalnya jaminan embalase atau barang non-PPN), '
+            .'dan null bila dokumen tidak memberi petunjuk apa pun. '
+            .'Jangan mengasumsikan semua barang memakai tarif yang sama; baca tarif setiap barang jika tersedia.';
     }
 
     private function decodeResponse(?array $payload): array
@@ -160,7 +166,7 @@ class OcrTransactionService
         return $decoded;
     }
 
-    private function enrichPurchase(array $extracted): array
+    private function enrichPurchase(array $extracted, string $documentType = 'purchase', ?string $sourcePurchaseNumber = null): array
     {
         $data = [
             'supplier_name' => $this->cleanString($extracted['supplier_name'] ?? null),
@@ -169,14 +175,43 @@ class OcrTransactionService
             'due_date' => $this->normalizeDate($extracted['due_date'] ?? null),
             'payment_type' => $this->normalizePaymentType($extracted['payment_type'] ?? null),
             'tax_mode' => $this->normalizeTaxMode($extracted['tax_mode'] ?? null),
-            'tax_rate' => $this->parseNumber($extracted['tax_rate'] ?? null),
+            'tax_rate' => $this->parseTaxRate($extracted['tax_rate'] ?? null),
             'tax_amount' => $this->parseNumber($extracted['tax_amount'] ?? null),
             'shipping_cost' => $this->parseNumber($extracted['shipping_cost'] ?? null),
             'purchase_discount' => $this->parseNumber($extracted['purchase_discount'] ?? null),
             'total' => $this->parseNumber($extracted['total'] ?? null),
         ];
 
-        $items = $this->matchItems($extracted['items'] ?? []);
+        $items = $this->matchItems($extracted['items'] ?? [], $data['tax_rate']);
+
+        // Barang yang cocok dengan master mengikuti tarif master; tarif dokumen
+        // hanya menjadi pembanding agar Admin Pembelian dapat memeriksa konflik.
+        $sourceLines = $documentType === 'purchase_return' && $sourcePurchaseNumber
+            ? Purchase::query()->with('details')->whereKey($sourcePurchaseNumber)->first()?->details->keyBy('product_code')
+            : null;
+
+        $items = array_map(function (array $item) use ($sourceLines, $sourcePurchaseNumber): array {
+            $source = $sourceLines?->get($item['product_code']);
+            if ($source && $sourcePurchaseNumber) {
+                $item['master_tax_rate'] = round((float) $source->tax_rate, 2);
+                $item['master_tax_id'] = $source->tax_id;
+                $item['master_tax_name'] = $source->tax?->name;
+                $item['master_is_taxable'] = (float) $source->tax_rate > 0;
+            }
+            $masterRate = $item['master_tax_rate'];
+            $documentRate = $item['document_tax_rate'];
+            $taxRate = $masterRate ?? $documentRate ?? 0.0;
+
+            return [
+                ...$item,
+                'tax_id' => $item['master_tax_id'] ?? null,
+                'tax_rate' => $taxRate,
+                'is_taxable' => $taxRate > 0,
+                'tax_conflict' => $masterRate !== null && $documentRate !== null
+                    && abs($masterRate - $documentRate) >= 0.001,
+            ];
+        }, $items);
+
         $matched = collect($items)->where('matched', true)->count();
 
         return [
@@ -187,6 +222,9 @@ class OcrTransactionService
                 'items_total' => count($items),
                 'items_matched' => $matched,
                 'items_unmatched' => count($items) - $matched,
+                'items_taxable' => count(array_filter($items, fn (array $item): bool => $item['is_taxable'])),
+                'items_non_taxable' => count(array_filter($items, fn (array $item): bool => ! $item['is_taxable'])),
+                'tax_conflicts' => count(array_filter($items, fn (array $item): bool => $item['tax_conflict'])),
             ],
         ];
     }
@@ -250,13 +288,13 @@ class OcrTransactionService
         ];
     }
 
-    private function matchItems(mixed $rawItems): array
+    private function matchItems(mixed $rawItems, ?float $headerTaxRate = null): array
     {
         if (! is_array($rawItems) || $rawItems === []) {
             return [];
         }
 
-        $products = Product::query()->get(['code', 'name', 'unit', 'unit_price']);
+        $products = Product::query()->get(['code', 'name', 'unit', 'unit_price', 'is_taxable', 'tax_rate', 'tax_id']);
         $items = [];
 
         foreach ($rawItems as $rawItem) {
@@ -276,6 +314,13 @@ class OcrTransactionService
                 ? $this->bestProduct($name, $unitPrice, $products)
                 : [null, 0.0];
 
+            $documentFlag = $this->parseTaxFlag($rawItem['is_taxable'] ?? null);
+            $documentRate = $this->parseTaxRate($rawItem['tax_rate'] ?? null);
+            if ($documentRate === null && $documentFlag !== null) {
+                $documentRate = $documentFlag ? $headerTaxRate : 0.0;
+            }
+            $masterRate = $product ? round(max(0, min(100, (float) $product->tax_rate)), 2) : null;
+
             $items[] = [
                 'product_name' => $name,
                 'product_code' => $product?->code,
@@ -287,6 +332,12 @@ class OcrTransactionService
                 'system_unit_price' => $product ? (float) $product->unit_price : null,
                 'quantity' => $quantity,
                 'subtotal' => $this->parseNumber($rawItem['subtotal'] ?? null),
+                'master_tax_rate' => $masterRate,
+                'master_tax_id' => $product?->tax_id,
+                'master_tax_name' => $product?->tax?->name,
+                'document_tax_rate' => $documentRate,
+                'master_is_taxable' => $masterRate !== null ? $masterRate > 0 : null,
+                'document_is_taxable' => $documentRate !== null ? $documentRate > 0 : null,
             ];
         }
 
@@ -329,6 +380,37 @@ class OcrTransactionService
         }
 
         return $bestScore >= self::PRODUCT_MATCH_THRESHOLD ? [$best, round($bestScore, 1)] : [null, round($bestScore, 1)];
+    }
+
+    private function parseTaxRate(mixed $value): ?float
+    {
+        $rate = $this->parseNumber($value);
+
+        return $rate === null ? null : round(max(0, min(100, $rate)), 2);
+    }
+
+    /** Terima true/false, "ya"/"tidak", 1/0, maupun teks pajak umum dari hasil OCR. */
+    private function parseTaxFlag(mixed $value): ?bool
+    {
+        if (is_bool($value)) {
+            return $value;
+        }
+
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        if (is_numeric($value)) {
+            return (float) $value > 0;
+        }
+
+        $value = mb_strtolower((string) $this->cleanString($value));
+
+        return match (true) {
+            in_array($value, ['ya', 'yes', 'true', 'kena', 'kena ppn', 'taxable'], true) => true,
+            in_array($value, ['tidak', 'no', 'false', 'non', 'non-ppn', 'non_tax', 'tidak kena', 'tidak kena ppn', 'exempt'], true) => false,
+            default => null,
+        };
     }
 
     private function normalizePaymentType(mixed $value): ?string
@@ -467,7 +549,7 @@ class OcrTransactionService
     {
         $model = preg_replace('#^models/#i', '', trim($model)) ?? '';
 
-        return trim($model, '/') !== '' ? trim($model, '/') : 'gemini-2.5-flash';
+        return trim($model, '/') !== '' ? trim($model, '/') : 'gemini-3-flash-preview';
     }
 
     private function maskedUrl(string $url): string

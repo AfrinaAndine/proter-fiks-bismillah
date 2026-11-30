@@ -25,7 +25,7 @@
     <div class="table-responsive">
         <table>
             <thead>
-                <tr><th>Kode</th><th>Barang</th><th>Jumlah</th><th>Harga Beli</th><th>Subtotal</th><th>HPP FIFO/Unit</th></tr>
+                <tr><th>Kode</th><th>Barang</th><th>Jumlah</th><th>Harga Beli</th><th>Subtotal</th><th>Status PPN</th><th>PPN Baris</th><th>HPP FIFO/Unit</th></tr>
             </thead>
             <tbody>
                 @foreach($purchase->details as $detail)
@@ -35,6 +35,8 @@
                         <td>{{ number_format((float) $detail->quantity, 2, ',', '.') }}</td>
                         <td>Rp {{ number_format((float) $detail->unit_price, 2, ',', '.') }}</td>
                         <td>Rp {{ number_format((float) $detail->subtotal, 2, ',', '.') }}</td>
+                        <td><span class="badge {{ (float) $detail->tax_rate > 0 ? '' : 'badge-muted' }}">{{ $detail->tax?->name ?? ((float) $detail->tax_rate > 0 ? 'PPN '.number_format((float) $detail->tax_rate, 2, ',', '.').'%' : 'Non-PPN') }}</span></td>
+                        <td>Rp {{ number_format((float) $detail->tax_amount, 2, ',', '.') }}</td>
                         <td>{{ $detail->unit_cost !== null ? 'Rp '.number_format((float) $detail->unit_cost, 6, ',', '.') : 'Menunggu verifikasi' }}</td>
                     </tr>
                 @endforeach
@@ -44,14 +46,16 @@
 
     @php
         $purchaseSubtotal = (float) $purchase->details->sum('subtotal');
-        $purchaseDpp = max(0, $purchaseSubtotal + (float) $purchase->shipping_cost - (float) $purchase->purchase_discount);
+        $purchaseNet = max(0, $purchaseSubtotal + (float) $purchase->shipping_cost - (float) $purchase->purchase_discount);
+        $taxCalculation = app(\App\Services\ItemTaxService::class)->calculate($purchase->details, $purchaseNet);
     @endphp
     <div class="transaction-summary detail-summary">
         <div><span>Subtotal Barang</span><strong>Rp {{ number_format($purchaseSubtotal, 2, ',', '.') }}</strong></div>
         <div><span>Biaya Angkut</span><strong>Rp {{ number_format((float) $purchase->shipping_cost, 2, ',', '.') }}</strong></div>
         <div><span>Diskon</span><strong>Rp {{ number_format((float) $purchase->purchase_discount, 2, ',', '.') }}</strong></div>
-        <div><span>DPP</span><strong>Rp {{ number_format($purchaseDpp, 2, ',', '.') }}</strong></div>
-        <div><span>PPN {{ number_format((float) $purchase->tax_rate, 0) }}%</span><strong>Rp {{ number_format((float) $purchase->tax_amount, 2, ',', '.') }}</strong></div>
+        <div><span>DPP Kena PPN</span><strong>Rp {{ number_format($taxCalculation['taxable_amount'], 2, ',', '.') }}</strong></div>
+        <div><span>DPP Non-PPN</span><strong>Rp {{ number_format($taxCalculation['non_taxable_amount'], 2, ',', '.') }}</strong></div>
+        <div><span>Total PPN</span><strong>Rp {{ number_format((float) $purchase->tax_amount, 2, ',', '.') }}</strong></div>
         <div class="transaction-grand-total"><span>Total Pembelian</span><strong>Rp {{ number_format((float) $purchase->total, 2, ',', '.') }}</strong></div>
     </div>
 </section>

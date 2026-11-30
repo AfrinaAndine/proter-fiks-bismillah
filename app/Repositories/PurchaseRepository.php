@@ -12,6 +12,6 @@ class PurchaseRepository
         $purchase = Purchase::create($purchaseData);
         $purchase->details()->createMany($details);
 
-        return $purchase->load('details.product');
+        return $purchase->load('details.product', 'details.tax');
     }
 }

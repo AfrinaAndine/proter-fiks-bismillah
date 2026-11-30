@@ -28,11 +28,11 @@ class VogileMasterTransactionAccessRulesTest extends TestCase
         $this->assertFalse(\Illuminate\Support\Facades\Schema::hasTable('transaction_account_mappings'));
         $this->assertFalse(\Illuminate\Support\Facades\Schema::hasColumn('chart_of_accounts', 'system_key'));
         $this->assertSame(
-            ['debit' => 'inventory', 'credit' => 'cash'],
+            ['debit' => 'inventory', 'credit' => 'cash', 'tax_debit' => 'ppn_input', 'tax_credit' => 'cash'],
             config('vogile_journal.mappings.purchase.cash')
         );
         $this->assertSame(
-            ['debit' => 'inventory', 'credit' => 'accounts_payable'],
+            ['debit' => 'inventory', 'credit' => 'accounts_payable', 'tax_debit' => 'ppn_input', 'tax_credit' => 'cash'],
             config('vogile_journal.mappings.purchase.credit')
         );
     }

@@ -85,7 +85,7 @@
     <div class="verification-actions verification-detail-actions">
         <form method="post" action="{{ route('receivable-payments.verify', $payment) }}" class="verification-approve-form">
             @csrf
-            <button type="submit">Setuju</button>
+            <button type="submit">Setujui Pembayaran</button>
         </form>
         <button type="button" class="danger verification-reject-trigger" data-open-reject-dialog data-reject-url="{{ route('receivable-payments.reject', $payment) }}" data-reject-label="pembayaran piutang ini">Tolak</button>
     </div>

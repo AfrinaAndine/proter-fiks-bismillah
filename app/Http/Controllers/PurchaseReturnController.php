@@ -3,13 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StorePurchaseReturnRequest;
+use App\Models\InventoryLayer;
 use App\Models\Purchase;
 use App\Models\PurchaseReturn;
-use App\Models\InventoryLayer;
 use App\Services\PurchaseReturnService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\View\View;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
 
 class PurchaseReturnController extends Controller
 {
@@ -23,7 +23,7 @@ class PurchaseReturnController extends Controller
     public function create(): View
     {
         $availablePurchases = Purchase::query()
-            ->with(['supplier', 'details.product', 'returns.details'])
+            ->with(['supplier', 'details.product', 'details.tax', 'returns.details'])
             ->where('status', 'verified')
             ->latest('transaction_date')
             ->get()
@@ -58,8 +58,15 @@ class PurchaseReturnController extends Controller
                         'unit' => $detail->product?->unit,
                         'available_quantity' => $remaining,
                         'unit_price' => (float) $detail->unit_price,
+                        'tax_rate' => (float) ($detail->tax_rate ?? 0),
+                        'tax_id' => $detail->tax_id,
+                        'tax_name' => $detail->tax?->name ?? ((float) $detail->tax_rate > 0 ? 'PPN '.$detail->tax_rate.'%' : 'Non-PPN'),
+                        'is_taxable' => (float) ($detail->tax_rate ?? 0) > 0,
                     ];
                 })->filter()->values();
+
+                $grossSubtotal = (float) $purchase->details->sum('subtotal');
+                $netSubtotal = max(0, $grossSubtotal + (float) $purchase->shipping_cost - (float) $purchase->purchase_discount);
 
                 return [
                     'id' => $purchase->getKey(),
@@ -67,8 +74,8 @@ class PurchaseReturnController extends Controller
                     'supplier' => $purchase->supplier?->name ?? 'Supplier',
                     'date' => $purchase->transaction_date?->format('d/m/Y'),
                     'products' => $products,
-                    'gross_subtotal' => (float) $purchase->details->sum('subtotal'),
-                    'taxable_base' => max(0, (float) $purchase->details->sum('subtotal') + (float) $purchase->shipping_cost - (float) $purchase->purchase_discount),
+                    'gross_subtotal' => $grossSubtotal,
+                    'net_subtotal' => $netSubtotal,
                 ];
             })
             ->filter(fn (array $purchase) => $purchase['products']->isNotEmpty())
@@ -83,7 +90,7 @@ class PurchaseReturnController extends Controller
 
         return redirect()->route('purchase-returns.index')->with(
             'status',
-            "Retur {$return->return_number} berhasil diajukan dan menunggu verifikasi Kepala Admin. PPN 11% dihitung dari DPP nilai retur."
+            "Retur {$return->return_number} berhasil diajukan dan menunggu verifikasi Kepala Admin. PPN dihitung menggunakan tarif masing-masing barang yang diretur."
         );
     }
 

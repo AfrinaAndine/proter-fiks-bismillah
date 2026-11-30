@@ -24,7 +24,11 @@
     </label>
 
     <label>Kategori Barang
-        <input name="category" value="{{ old('category', $product->category) }}" required maxlength="120" placeholder="Masukkan kategori barang">
+        <select name="category" required>
+            @foreach(['Food', 'Non Food', 'Oreka'] as $category)
+                <option value="{{ $category }}" @selected(old('category', $product->category ?? 'Food') === $category)>{{ $category }}</option>
+            @endforeach
+        </select>
         @error('category')<small class="error">{{ $message }}</small>@enderror
     </label>
 
@@ -37,6 +41,19 @@
     <label>Harga Jual Satuan (Rp)
         <input type="number" name="unit_price" min="0" step="0.01" value="{{ old('unit_price', $product->unit_price ?? 0) }}" required>
         @error('unit_price')<small class="error">{{ $message }}</small>@enderror
+    </label>
+
+    <label>Pengaturan Pajak / PPN
+        <select name="tax_id">
+            <option value="">Non-PPN / Tanpa Pajak</option>
+            @foreach($taxes as $tax)
+                <option value="{{ $tax->id }}" data-rate="{{ $tax->rate }}" @selected((string) old('tax_id', $product->tax_id) === (string) $tax->id)>
+                    {{ $tax->name }} ({{ rtrim(rtrim(number_format((float) $tax->rate, 2, ',', '.'), '0'), ',') }}%)
+                </option>
+            @endforeach
+        </select>
+        <small>Tarif dan status PPN mengikuti Master Data Pajak.</small>
+        @error('tax_id')<small class="error">{{ $message }}</small>@enderror
     </label>
 
     @if(!$product->exists)

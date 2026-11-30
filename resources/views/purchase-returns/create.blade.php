@@ -4,7 +4,7 @@
 <div class="toolbar">
     <div>
         <h1>Input Retur Pembelian</h1>
-        <p>Retur pembelian tetap memerlukan verifikasi Kepala Admin. PPN 11% dihitung dari DPP nilai barang yang diretur.</p>
+        <p>Retur pembelian tetap memerlukan verifikasi Kepala Admin. Tarif PPN tiap barang mengikuti baris faktur asal dan dihitung dari nilai bersih barang yang diretur.</p>
     </div>
     <a class="button button-outline" href="{{ route('purchase-returns.index') }}">Kembali</a>
 </div>
@@ -45,6 +45,7 @@
         </div>
         <p class="ocr-status" id="ocr-status" role="status" hidden></p>
         <ul class="ocr-detail-list" id="ocr-detail-list" hidden></ul>
+        <div class="tax-warning" id="tax-conflict-warning" role="alert" hidden></div>
     </div>
 
     <div class="form-section-heading">
@@ -63,16 +64,23 @@
                 <input type="number" name="items[0][quantity]" class="return-quantity" min="0.01" step="0.01" required disabled>
                 <small class="field-hint">Pilih barang untuk melihat batas jumlah.</small>
             </label>
+            <div class="return-tax">
+                <span>Pajak Faktur Asal</span>
+                <select class="return-tax-id" disabled aria-label="Pajak faktur asal"><option>—</option></select>
+                <input type="number" class="return-tax-rate" value="0" min="0" max="100" step="0.01" readonly aria-readonly="true">
+                <span class="badge badge-muted return-tax-badge">—</span>
+                <small class="field-hint">Tidak dapat diubah; PPN retur mengikuti tarif baris faktur asal.</small>
+            </div>
         </div>
     </div>
 
-
     <div class="transaction-summary" style="margin-top:1rem">
         <div><span>Subtotal Barang Diretur</span><strong id="return-subtotal">Rp 0,00</strong></div>
-        <div><span>Dasar Pengenaan Pajak (DPP)</span><strong id="return-dpp">Rp 0,00</strong></div>
-        <div><span id="return-tax-label">PPN</span><strong id="return-tax">Rp 0,00</strong></div>
+        <div><span>DPP Kena PPN</span><strong id="return-dpp">Rp 0,00</strong></div>
+        <div><span>DPP Non-PPN</span><strong id="return-dpp-non-taxable">Rp 0,00</strong></div>
+        <div><span>Total PPN</span><strong id="return-tax">Rp 0,00</strong></div>
         <div class="transaction-grand-total"><span>Total Retur</span><strong id="return-total">Rp 0,00</strong></div>
-        <small>DPP retur memperhitungkan alokasi biaya angkut dan diskon faktur asal secara proporsional. PPN 11% dihitung dari DPP retur, bukan menyalin nominal PPN faktur asal. Nilai final dihitung ulang oleh server.</small>
+        <small>DPP memperhitungkan alokasi biaya angkut dan diskon faktur asal secara proporsional. Total PPN dihitung dari tarif masing-masing baris, bukan menyalin nominal PPN faktur asal. Nilai final dihitung ulang oleh server.</small>
     </div>
 
     <div class="form-actions">
@@ -90,6 +98,7 @@
     const ocrButton = document.getElementById('ocr-scan-button');
     const ocrStatus = document.getElementById('ocr-status');
     const ocrDetail = document.getElementById('ocr-detail-list');
+    const taxWarning = document.getElementById('tax-conflict-warning');
     const returnInvoiceInput = document.getElementById('return-invoice-file');
     const ocrEndpoint = @json(route('ocr.scan'));
     const csrfToken = @json(csrf_token());
@@ -98,6 +107,8 @@
     const escapeText = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
     }[char]));
+
+    const round2 = (value) => Math.round(value * 100) / 100;
 
     function selectedInvoice() {
         return invoices.find((invoice) => invoice.id === invoiceSelect.value);
@@ -116,8 +127,24 @@
                 <input type="number" name="items[${index}][quantity]" class="return-quantity" min="0.01" step="0.01" required disabled>
                 <small class="field-hint">Pilih barang untuk melihat batas jumlah.</small>
             </label>
+            <div class="return-tax">
+                <span>Pajak Faktur Asal</span>
+                <select class="return-tax-id" disabled aria-label="Pajak faktur asal"><option>—</option></select>
+                <input type="number" class="return-tax-rate" value="0" min="0" max="100" step="0.01" readonly aria-readonly="true">
+                <span class="badge badge-muted return-tax-badge">—</span>
+                <small class="field-hint">Tidak dapat diubah; PPN retur mengikuti tarif baris faktur asal.</small>
+            </div>
         `;
         return row;
+    }
+
+    function setTaxBadge(row, rate, taxName = 'Non-PPN') {
+        const badge = row.querySelector('.return-tax-badge');
+        const taxSelect = row.querySelector('.return-tax-id');
+        row.querySelector('.return-tax-rate').value = rate ?? 0;
+        taxSelect.innerHTML = `<option>${escapeText(rate === null ? '—' : taxName)}</option>`;
+        badge.textContent = rate === null ? '—' : (rate > 0 ? `PPN ${rate}%` : 'Non-PPN (0%)');
+        badge.classList.toggle('badge-muted', !rate);
     }
 
     function refreshRows() {
@@ -131,8 +158,9 @@
 
             select.innerHTML = '<option value="">Pilih barang</option>' + products.map((product) => {
                 const unit = product.unit ? ` ${escapeText(product.unit)}` : '';
-                return `<option value="${escapeText(product.code)}" data-available="${product.available_quantity}" data-price="${product.unit_price}">
-                    ${escapeText(product.name)} · ${escapeText(product.code)} · sisa ${product.available_quantity}${unit}
+                const rate = Number(product.tax_rate || 0);
+                return `<option value="${escapeText(product.code)}" data-available="${product.available_quantity}" data-price="${product.unit_price}" data-tax-id="${escapeText(product.tax_id ?? '')}" data-tax-name="${escapeText(product.tax_name ?? 'Non-PPN')}" data-tax-rate="${rate}">
+                    ${escapeText(product.name)} · ${escapeText(product.code)} · sisa ${product.available_quantity}${unit}${rate > 0 ? ` · PPN ${rate}%` : ' · Non-PPN'}
                 </option>`;
             }).join('');
 
@@ -140,6 +168,7 @@
             quantity.disabled = !invoice || products.length === 0;
             quantity.value = '';
             quantity.removeAttribute('max');
+            setTaxBadge(row, null);
             hint.textContent = !invoice
                 ? 'Pilih faktur terlebih dahulu.'
                 : (products.length ? 'Pilih barang untuk melihat batas jumlah.' : 'Tidak ada barang tersisa untuk diretur dari faktur ini.');
@@ -156,6 +185,7 @@
             const selectedCodes = selects
                 .filter((other) => other !== select && other.value)
                 .map((other) => other.value);
+
             [...select.options].forEach((option) => {
                 option.disabled = option.value !== '' && selectedCodes.includes(option.value);
             });
@@ -178,6 +208,7 @@
             quantity.removeAttribute('max');
             hint.textContent = 'Pilih barang untuk melihat batas jumlah.';
         }
+        setTaxBadge(row, option?.dataset.taxRate === undefined ? null : Number(option.dataset.taxRate), option?.dataset.taxName);
         syncDuplicateOptions();
         recalculateReturn();
     });
@@ -190,21 +221,42 @@
     function recalculateReturn() {
         const invoice = selectedInvoice();
         let gross = 0;
+        const lines = [];
         rowsRoot.querySelectorAll('.return-item-row').forEach((row) => {
             const select = row.querySelector('.return-product');
             const option = select.selectedOptions[0];
             const quantity = Number(row.querySelector('.return-quantity').value || 0);
-            gross += Math.max(0, quantity) * Math.max(0, Number(option?.dataset.price || 0));
+            const lineGross = Math.max(0, quantity) * Math.max(0, Number(option?.dataset.price || 0));
+            gross += lineGross;
+            lines.push({ gross: lineGross, rate: Number(row.querySelector('.return-tax-rate').value || 0) });
         });
-        const ratio = invoice && Number(invoice.gross_subtotal) > 0 ? Math.min(1, gross / Number(invoice.gross_subtotal)) : 0;
-        const dpp = Number(invoice?.taxable_base || 0) * ratio;
-        const taxRate = 11;
-        const tax = Math.round(dpp * taxRate) / 100;
+
+        const originalGross = Number(invoice?.gross_subtotal || 0);
+        const factor = invoice && originalGross > 0 ? Number(invoice.net_subtotal || 0) / originalGross : 0;
+        const netTotal = round2(gross * factor);
+        const positiveIndexes = lines.map((line, index) => line.gross > 0 ? index : -1).filter((index) => index >= 0);
+        let allocatedNet = 0;
+        let dppTaxable = 0;
+        let tax = 0;
+        lines.forEach((line, index) => {
+            const position = positiveIndexes.indexOf(index);
+            const net = position < 0
+                ? 0
+                : (position === positiveIndexes.length - 1
+                    ? round2(netTotal - allocatedNet)
+                    : round2(line.gross * factor));
+            if (position >= 0) allocatedNet += net;
+            if (line.rate > 0) dppTaxable += net;
+            tax += round2(net * line.rate / 100);
+        });
+        dppTaxable = round2(dppTaxable);
+        const dppNonTaxable = round2(netTotal - dppTaxable);
+        tax = round2(tax);
         document.getElementById('return-subtotal').textContent = money.format(gross);
-        document.getElementById('return-dpp').textContent = money.format(dpp);
-        document.getElementById('return-tax-label').textContent = `PPN ${taxRate}%`;
+        document.getElementById('return-dpp').textContent = money.format(dppTaxable);
+        document.getElementById('return-dpp-non-taxable').textContent = money.format(dppNonTaxable);
         document.getElementById('return-tax').textContent = money.format(tax);
-        document.getElementById('return-total').textContent = money.format(dpp + tax);
+        document.getElementById('return-total').textContent = money.format(round2(netTotal + tax));
     }
 
     invoiceSelect.addEventListener('change', () => { refreshRows(); recalculateReturn(); });
@@ -309,24 +361,43 @@
         const data = result.data || {};
         const lines = [];
 
-        if (data.supplier_name) {
-            lines.push(`Supplier terdeteksi: ${data.supplier_name}`);
-        }
-
-        if (data.invoice_number) {
-            lines.push(`Nomor faktur retur: ${data.invoice_number}`);
-        }
+        if (data.supplier_name) lines.push(`Supplier terdeteksi: ${data.supplier_name}`);
+        if (data.invoice_number) lines.push(`Nomor faktur retur: ${data.invoice_number}`);
 
         lines.push(invoiceFound
             ? 'Faktur pembelian sumber berhasil dicocokkan; jumlah retur terisi sesuai sisa yang dapat diretur.'
             : 'Faktur pembelian sumber belum dapat dicocokkan otomatis. Pilih faktur secara manual.');
 
         if (Array.isArray(result.items) && result.items.length > 0) {
-            lines.push(`Barang terdeteksi: ${result.summary.items_matched} cocok dengan master, ${result.summary.items_unmatched} tidak dikenali.`);
+            const summary = result.summary || {};
+            lines.push(`Barang terdeteksi: ${summary.items_matched} cocok dengan master, ${summary.items_unmatched} tidak dikenali.`);
+            lines.push(`${summary.items_taxable} barang kena PPN, ${summary.items_non_taxable} barang Non-PPN. Tarif PPN retur tetap mengikuti baris faktur asal.`);
         }
 
         ocrDetail.innerHTML = lines.map((line) => `<li>${escapeText(line)}</li>`).join('');
         ocrDetail.hidden = false;
+    }
+
+    function renderTaxConflicts(result) {
+        const invoice = selectedInvoice();
+        const conflicts = (result.items || [])
+            .map((item) => ({ item, product: (invoice?.products || []).find((candidate) => candidate.code === item.product_code) }))
+            .filter(({ item, product }) => product && item.tax_conflict);
+
+        if (conflicts.length === 0) {
+            taxWarning.hidden = true;
+            taxWarning.innerHTML = '';
+            return;
+        }
+
+        taxWarning.innerHTML = `<strong>Tarif PPN pada faktur retur berbeda dari baris faktur asal. Periksa sebelum mengajukan:</strong><ul>${
+            conflicts.map(({ item, product }) => {
+                const documentRate = item.document_tax_rate ?? 'tidak terbaca';
+                const sourceRate = Number(product.tax_rate || 0);
+                return `<li>${escapeText(item.product_name || product.code)} — dokumen retur: ${escapeText(documentRate)}%; faktur asal: ${sourceRate}%. Retur mengikuti faktur asal (${sourceRate}%).</li>`;
+            }).join('')
+        }</ul>`;
+        taxWarning.hidden = false;
     }
 
     ocrButton.addEventListener('click', async () => {
@@ -340,10 +411,12 @@
         const formData = new FormData();
         formData.append('file', file);
         formData.append('document_type', 'purchase_return');
+        if (invoiceSelect.value) formData.append('purchase_invoice_number', invoiceSelect.value);
 
         ocrButton.disabled = true;
         setOcrStatus('Memindai dokumen dengan OCR AI... Mohon tunggu.', 'loading');
         ocrDetail.hidden = true;
+        taxWarning.hidden = true;
 
         try {
             const response = await fetch(ocrEndpoint, {
@@ -367,6 +440,7 @@
 
             const invoiceFound = applyReturnOcr(payload.result || {});
             renderOcrDetails(payload.result || {}, invoiceFound);
+            renderTaxConflicts(payload.result || {});
             setOcrStatus('Hasil OCR diterapkan. Periksa faktur sumber dan jumlah retur sebelum mengajukan.', 'success');
         } catch (error) {
             setOcrStatus(error.message || 'Pemindaian dokumen gagal. Silakan coba lagi.', 'error');

@@ -35,6 +35,7 @@ class JournalController extends Controller
             // begitu jurnal Penjualan + PPN Keluaran berada dekat dengan HPP
             // untuk faktur yang sama, bukan terpisah dalam kelompok source_type.
             ->orderBy('source_id')
+            ->orderByRaw('CASE WHEN debit > 0 THEN 0 ELSE 1 END')
             ->orderByRaw("CASE source_type WHEN 'sale_revenue' THEN 0 WHEN 'sale_hpp' THEN 1 ELSE 2 END")
             ->orderBy('source_type')
             ->orderBy('id')
