@@ -134,6 +134,8 @@ Route::middleware(['auth', 'employee.active'])->group(function () {
         ->middleware('permission:expenses.manage')->name('expenses.create');
     Route::post('/expenses', [OperationalExpenseController::class, 'store'])
         ->middleware('permission:expenses.manage')->name('expenses.store');
+    Route::post('/expenses/{expense}/verify', [VerificationController::class, 'expense'])
+        ->middleware('permission:expenses.verify')->name('expenses.verify');
 
     // Pemindaian bukti transaksi dengan OCR AI. Hanya role yang memiliki
     // permission ini (Admin Pembelian, Kasir) yang dapat memanggil endpoint.

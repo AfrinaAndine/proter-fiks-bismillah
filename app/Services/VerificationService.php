@@ -7,6 +7,7 @@ use App\Models\Purchase;
 use App\Models\PurchaseReturn;
 use App\Models\ReceivablePayment;
 use App\Models\Sale;
+use App\Models\OperationalExpense;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -140,6 +141,28 @@ class VerificationService
             );
 
             return $payment;
+        });
+    }
+
+    public function verifikasiBeban(OperationalExpense $expense, User $reviewer): OperationalExpense
+    {
+        return DB::transaction(function () use ($expense, $reviewer) {
+            $expense = OperationalExpense::query()->lockForUpdate()->findOrFail($expense->getKey());
+            $this->ensureReviewable($expense, $reviewer);
+            $expense->update([
+                'status' => 'verified',
+                'reviewed_by' => $reviewer->getKey(),
+                'reviewed_at' => now(),
+                'rejection_reason' => null,
+            ]);
+            $this->journals->postPairWithSelectedDebit(
+                (string) $expense->account_code, 'cash', 'operational_expense', $expense->getKey(),
+                $expense->transaction_date->toDateString(),
+                'Beban Operasional '.$expense->getKey().' - '.$expense->name,
+                (float) $expense->total,
+            );
+
+            return $expense;
         });
     }
 

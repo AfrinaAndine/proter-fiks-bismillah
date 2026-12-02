@@ -7,6 +7,7 @@ use App\Models\Purchase;
 use App\Models\ReceivablePayment;
 use App\Models\PurchaseReturn;
 use App\Models\Sale;
+use App\Models\OperationalExpense;
 use App\Services\VerificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,6 +22,11 @@ class VerificationController extends Controller
     {
         $service->verifikasiPembayaranPiutang($receivablePayment, request()->user());
         return redirect()->route('receivable-payments.verification-index')->with('status', 'Pembayaran piutang berhasil disetujui.');
+    }
+    public function expense(OperationalExpense $expense, VerificationService $service): RedirectResponse
+    {
+        $service->verifikasiBeban($expense, request()->user());
+        return redirect()->route('expenses.index')->with('status', "Beban operasional {$expense->getKey()} berhasil diverifikasi dan dicatat ke jurnal umum.");
     }
     public function rejectPurchase(Request $request, Purchase $purchase, VerificationService $service): RedirectResponse { $service->reject($purchase, $request->user(), $request->validate(['reason' => ['required', 'string', 'max:1000']])['reason']); return back()->with('status', 'Pembelian ditolak.'); }
     public function rejectPurchaseReturn(Request $request, PurchaseReturn $purchaseReturn, VerificationService $service): RedirectResponse { $service->reject($purchaseReturn, $request->user(), $request->validate(['reason' => ['required', 'string', 'max:1000']])['reason']); return back()->with('status', 'Retur pembelian ditolak.'); }

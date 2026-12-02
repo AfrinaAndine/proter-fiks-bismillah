@@ -74,22 +74,40 @@ class VogileTransactionRulesTest extends TestCase
         $this->assertSame('26026376 - 21', $codes->nextReceiptNumber());
     }
 
-    public function test_code_generator_uses_separate_twenty_digit_sequences(): void
+    public function test_code_generator_uses_separate_sequential_counters(): void
     {
         $codes = app(CodeGeneratorService::class);
 
-        $this->assertSame('BR-00000000000000000001', $codes->next('product'));
-        $this->assertSame('BR-00000000000000000002', $codes->next('product'));
-        $this->assertSame('PJ-00000000000000000001', $codes->next('sale'));
+        $expectedCodes = [
+            'sale' => 'PJ-1',
+            'purchase' => 'PM-1',
+            'sale_return' => 'RJ-1',
+            'purchase_return' => 'RM-1',
+            'payable_payment' => 'PH-1',
+            'receivable_payment' => 'PP-1',
+            'operational_expense' => 'BO-1',
+            'customer' => 'PL-1',
+            'supplier' => 'VD-1',
+            'product' => 'BR-1',
+            'employee' => 'KY-1',
+        ];
+
+        foreach ($expectedCodes as $type => $expectedCode) {
+            $this->assertSame($expectedCode, $codes->next($type));
+        }
+
+        $this->assertSame('BR-2', $codes->next('product'));
     }
 
-    public function test_only_admin_piutang_can_submit_and_verify_receivable_payments(): void
+    public function test_admin_piutang_can_submit_and_head_admin_can_verify_receivable_payments(): void
     {
         $salesUser = $this->makeUser('Sales', 'sales-payment');
         $adminPiutang = $this->makeUser('Admin Piutang', 'admin-piutang-payment');
+        $headAdmin = $this->makeUser('Kepala Admin', 'head-admin-receivable-payment');
         $this->assertFalse($salesUser->can('receivable-payments.manage'));
         $this->assertTrue($adminPiutang->can('receivable-payments.manage'));
-        $this->assertTrue($adminPiutang->can('receivable-payments.verify'));
+        $this->assertFalse($adminPiutang->can('receivable-payments.verify'));
+        $this->assertTrue($headAdmin->can('receivable-payments.verify'));
         $customer = Customer::create(['id' => 'PL-00000000000000000001', 'name' => 'Pelanggan Uji']);
         $sale = Sale::create([
             'id' => 'PJ-00000000000000000001',
@@ -116,11 +134,11 @@ class VogileTransactionRulesTest extends TestCase
 
         $this->assertSame('pending', $payment->status);
 
-        app(VerificationService::class)->verifikasiPembayaranPiutang($payment, $adminPiutang);
+        app(VerificationService::class)->verifikasiPembayaranPiutang($payment, $headAdmin);
         $this->assertDatabaseHas('receivable_payments', [
             'payment_number' => $payment->getKey(),
             'status' => 'verified',
-            'reviewed_by' => $adminPiutang->getKey(),
+            'reviewed_by' => $headAdmin->getKey(),
         ]);
     }
 

@@ -25,10 +25,11 @@ class VogilePaymentVerificationDetailTest extends TestCase
         $this->seed([VogileAccessSeeder::class, VogileCoaSeeder::class]);
     }
 
-    public function test_admin_piutang_can_review_payment_details_before_approval_or_rejection(): void
+    public function test_head_admin_can_review_payment_details_before_approval_or_rejection(): void
     {
         $sales = $this->makeUser('Sales', 'sales-payment-detail');
-        $reviewer = $this->makeUser('Admin Piutang', 'admin-piutang-payment-detail');
+        $inputter = $this->makeUser('Admin Piutang', 'admin-piutang-payment-detail');
+        $reviewer = $this->makeUser('Kepala Admin', 'head-admin-payment-detail');
         $customer = Customer::create([
             'id' => 'PL-00000000000000000081',
             'name' => 'Pelanggan Detail Uji',
@@ -69,18 +70,18 @@ class VogilePaymentVerificationDetailTest extends TestCase
             'transaction_date' => '2026-11-28',
             'total' => 50000,
             'status' => 'pending',
-            'created_by' => $reviewer->getKey(),
+            'created_by' => $inputter->getKey(),
         ]);
 
-        // Admin Piutang memiliki dua menu terpisah: input/riwayat dan antrean verifikasi.
-        $this->actingAs($reviewer)
+        // Admin Piutang menginput; Kepala Admin memeriksa antrean verifikasi.
+        $this->actingAs($inputter)
             ->get(route('receivable-payments.index'))
             ->assertOk()
             ->assertSee('Pembayaran Piutang')
             ->assertSee('Input Pembayaran Piutang')
-            ->assertSee('Verif Piutang')
             ->assertSee($payment->payment_number)
-            ->assertSee(route('receivable-payments.verification-index'));
+            ->assertDontSee(route('receivable-payments.verification-index'));
+        $this->actingAs($inputter)->get(route('receivable-payments.verification-index'))->assertForbidden();
 
         $verifiedPayment = ReceivablePayment::create([
             'payment_number' => 'PP-00000000000000000082',
@@ -119,7 +120,7 @@ class VogilePaymentVerificationDetailTest extends TestCase
         $this->assertDatabaseHas('receivable_payments', [
             'payment_number' => $payment->payment_number,
             'status' => 'verified',
-            'created_by' => $reviewer->getKey(),
+            'created_by' => $inputter->getKey(),
             'reviewed_by' => $reviewer->getKey(),
         ]);
         $this->assertDatabaseCount('journal_entries', 2);
