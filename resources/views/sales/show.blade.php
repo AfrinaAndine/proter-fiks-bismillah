@@ -1,3 +1,4 @@
+
 @extends('layouts.app', ['title' => 'Faktur Penjualan'])
 
 @section('content')
@@ -15,8 +16,35 @@
 </div>
 
 @php
-    $transactionDate = $sale->transaction_date;
+    $saleStatus = strtolower(trim((string) $sale->status));
     $isCreditSale = $sale->payment_type === 'credit';
+@endphp
+@if($saleStatus === 'pending')
+    @can('sales.verify')
+        <section class="panel verification-decision-panel" style="margin-bottom: 20px;">
+            <div class="toolbar" style="margin-bottom: 0;">
+                <div>
+                    <h2>Verifikasi Penjualan</h2>
+                    <p>Periksa faktur ini terlebih dahulu, kemudian pilih Setujui atau Tolak.</p>
+                </div>
+                <div class="verification-actions verification-detail-actions">
+                    <form method="post" action="{{ route('sales.verify', $sale) }}" class="verification-approve-form">
+                        @csrf
+                        <button type="submit">Setujui</button>
+                    </form>
+                    <button type="button" class="danger verification-reject-trigger"
+                        data-open-reject-dialog
+                        data-reject-url="{{ route('sales.reject', $sale) }}"
+                        data-reject-label="penjualan ini">Tolak</button>
+                </div>
+            </div>
+        </section>
+        @include('components.verification-reject-dialog')
+    @endcan
+@endif
+
+@php
+    $transactionDate = $sale->transaction_date;
     $dueDate = $sale->due_date;
     $daysToDue = $isCreditSale && $dueDate ? max(0, $transactionDate->diffInDays($dueDate)) : null;
     $formattedDays = $daysToDue !== null ? str_pad((string) $daysToDue, 2, '0', STR_PAD_LEFT) : null;
@@ -133,11 +161,6 @@
                 @empty
                     <tr><td colspan="10" class="invoice-empty">Belum ada detail barang.</td></tr>
                 @endforelse
-                @for($blank = $sale->details->count(); $blank < 5; $blank++)
-                    <tr class="invoice-blank-row">
-                        <td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
-                    </tr>
-                @endfor
             </tbody>
         </table>
     </div>
@@ -164,4 +187,5 @@
         <div><span>Dibawa oleh</span><i></i></div>
     </footer>
 </section>
+
 @endsection

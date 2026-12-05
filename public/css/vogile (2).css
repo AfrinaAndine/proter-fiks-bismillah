@@ -350,3 +350,4 @@ body.auth-page { display: grid; min-height: 100vh; padding: 30px 20px; backgroun
 .form-section-heading { grid-column: 1 / -1; padding-top: 10px; border-top: 1px solid var(--line); }
 .form-section-heading h2 { margin: 0 0 6px; color: var(--navy); font-size: 18px; }
 .form-section-heading p { margin: 0; color: var(--muted); }
+
