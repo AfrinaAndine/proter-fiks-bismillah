@@ -8,12 +8,12 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/vogile.css') }}?v=20261122-logo-rectangular">
+    <link rel="stylesheet" href="{{ asset('css/vogile.css') }}?v=20261205-logo-hd-final">
 </head>
 <body class="landing">
     <header class="landing-nav">
         <a class="landing-brand" href="{{ route('home') }}" aria-label="VOGILE Beranda">
-            <img src="{{ asset('images/vogile-logo.jpg') }}" alt="VOGILE — Integrated Enterprise System">
+            <img src="{{ asset('images/vogile-logo-transparent-hd.png') }}" alt="VOGILE">
         </a>
         <nav class="landing-menu" aria-label="Navigasi utama">
             <a href="#beranda">Beranda</a>

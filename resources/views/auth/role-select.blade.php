@@ -13,7 +13,6 @@
     <main class="role-select-shell">
         <a class="auth-back" href="{{ route('home') }}">← Kembali ke beranda</a>
         <section class="role-select-card">
-            <a class="auth-logo-card auth-logo-card-compact" href="{{ route('home') }}" aria-label="VOGILE Beranda"><img src="{{ asset('images/vogile-logo.jpg') }}" alt="VOGILE — Integrated Enterprise System"></a>
             <p class="eyebrow">PORTAL INTERNAL PT INTI SUKSES SUMATERA</p>
             <h1>Masuk ke VOGILE</h1>
             <p class="role-select-description">Pilih peran yang telah ditetapkan untuk akun karyawan Anda.</p>
