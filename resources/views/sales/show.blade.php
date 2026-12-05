@@ -87,9 +87,9 @@
 
         <dl class="invoice-document-meta">
             <div><dt>No. Faktur</dt><dd>: {{ $sale->receipt_number }}</dd></div>
-            <div><dt>Tanggal</dt><dd>: {{ $transactionDate->format('j M Y') }}</dd></div>
+            <div><dt>Tanggal</dt><dd>: {{ $transactionDate->format('d/m/Y') }}</dd></div>
             @if($isCreditSale && $dueDate)
-                <div><dt>Jatuh Tempo</dt><dd>: {{ $dueDate->format('j M Y') }}</dd></div>
+                <div><dt>Jatuh Tempo</dt><dd>: {{ $dueDate->format('d/m/Y') }}</dd></div>
             @endif
             <div><dt>Salesman</dt><dd>: {{ $salesmanCode }} <span class="invoice-page-number">Page 1 of 1</span></dd></div>
         </dl>

@@ -179,7 +179,7 @@ class ReportController extends Controller
                         $detail->sale->transaction_date,
                         $detail->created_at,
                         $detail->sale_id,
-                        'Penjualan (biaya FIFO belum terlacak)',
+                        'Penjualan',
                         0,
                         (float) $detail->quantity,
                         null,
@@ -198,7 +198,7 @@ class ReportController extends Controller
                         $detail->sale->transaction_date,
                         $detail->created_at,
                         $detail->sale_id,
-                        'Penjualan (FIFO)',
+                        'Penjualan',
                         0,
                         $quantity,
                         null,
@@ -218,7 +218,7 @@ class ReportController extends Controller
                 ->whereHas('saleReturn', fn ($query) => $query->where('status', 'verified'))
                 ->get()
                 ->sortBy(fn ($detail) => $detail->saleReturn->transaction_date->format('Y-m-d').'|'
-                    .$detail->created_at?->format('Y-m-d H:i:s.u').'|'.$detail->sale_return_number)
+                                    .$detail->created_at?->format('Y-m-d H:i:s.u').'|'.$detail->sale_return_number)
                 ->values();
 
             foreach ($saleReturns as $returnDetail) {
@@ -336,6 +336,16 @@ class ReportController extends Controller
 
             $event['balance_quantity'] = round($quantityBalance, 2);
             $event['balance_value'] = $costIncomplete ? null : round($valueBalance, 2);
+
+            // Tampilkan sumber layer yang dipakai/dikembalikan agar alur FIFO dapat ditelusuri.
+            $sourceLayer = $event['layer_id'] !== null ? $layersById->get((int) $event['layer_id']) : null;
+            $event['fifo_layer_source'] = $sourceLayer
+                ? ($sourceLayer->source_type === 'opening'
+                    ? 'Saldo Awal'
+                    : ($sourceLayer->purchase_invoice_number ?? 'Pembelian'))
+                : null;
+            $event['fifo_layer_date'] = $sourceLayer?->received_date;
+
             $event['balance_layers'] = collect($layerBalances)
                 ->filter(fn (array $layer) => $layer['quantity'] > 0.00001)
                 ->sortBy(fn (array $layer) => $layer['date']->format('Y-m-d').'|'.$layer['id'])
@@ -367,38 +377,84 @@ class ReportController extends Controller
         ]);
     }
 
-    public function payables(): View
+    public function payables(Request $request): View
     {
-        $purchases = Purchase::query()->with('payments', 'returns')
-            ->where('status', 'verified')->where('payment_type', 'credit')
-            ->orderByDesc('transaction_date')->get()
-            ->map(function (Purchase $purchase) {
-                $paid = (float) $purchase->payments->where('status', 'verified')->sum('total');
-                $returned = (float) $purchase->returns->where('status', 'verified')->sum('total');
-                $purchase->paid_total = $paid;
-                $purchase->return_total = $returned;
-                $purchase->outstanding = max(0, (float) $purchase->total - $paid - $returned);
-                return $purchase;
-            });
+        $filters = $request->validate([
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+        ]);
 
-        return view('reports.payables', ['purchases' => $purchases]);
+        $query = Purchase::query()
+            ->with('payments', 'returns')
+            ->where('status', 'verified')
+            ->where('payment_type', 'credit')
+            ->orderByDesc('transaction_date');
+
+        $this->applyDateFilters($query, $filters);
+
+        $purchases = $query->get()->map(function (Purchase $purchase) {
+            $paid = (float) $purchase->payments
+                ->where('status', 'verified')
+                ->sum('total');
+
+            $returned = (float) $purchase->returns
+                ->where('status', 'verified')
+                ->sum('total');
+
+            $purchase->paid_total = $paid;
+            $purchase->return_total = $returned;
+            $purchase->outstanding = max(
+                0,
+                (float) $purchase->total - $paid - $returned
+            );
+
+            return $purchase;
+        });
+
+        return view('reports.payables', [
+            'purchases' => $purchases,
+            'filters' => $filters,
+        ]);
     }
 
-    public function receivables(): View
+    public function receivables(Request $request): View
     {
-        $sales = Sale::query()->with('customer', 'payments', 'returns')
-            ->where('status', 'verified')->where('payment_type', 'credit')
-            ->orderByDesc('transaction_date')->get()
-            ->map(function (Sale $sale) {
-                $received = (float) $sale->payments->where('status', 'verified')->sum('total');
-                $returned = (float) $sale->returns->where('status', 'verified')->sum('total');
-                $sale->received_total = $received;
-                $sale->return_total = $returned;
-                $sale->outstanding = max(0, (float) $sale->total - $received - $returned);
-                return $sale;
-            });
+        $filters = $request->validate([
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+        ]);
 
-        return view('reports.receivables', ['sales' => $sales]);
+        $query = Sale::query()
+            ->with('customer', 'payments', 'returns')
+            ->where('status', 'verified')
+            ->where('payment_type', 'credit')
+            ->orderByDesc('transaction_date');
+
+        $this->applyDateFilters($query, $filters);
+
+        $sales = $query->get()->map(function (Sale $sale) {
+            $received = (float) $sale->payments
+                ->where('status', 'verified')
+                ->sum('total');
+
+            $returned = (float) $sale->returns
+                            ->where('status', 'verified')
+                ->sum('total');
+
+            $sale->received_total = $received;
+            $sale->return_total = $returned;
+            $sale->outstanding = max(
+                0,
+                (float) $sale->total - $received - $returned
+            );
+
+            return $sale;
+        });
+
+        return view('reports.receivables', [
+            'sales' => $sales,
+            'filters' => $filters,
+        ]);
     }
 
     public function anomalies(AnomalyDetectionService $service): View

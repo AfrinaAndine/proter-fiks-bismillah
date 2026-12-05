@@ -16,28 +16,28 @@
     <h2>Informasi Pengajuan Pembayaran</h2>
     <div class="form-grid">
         <div><span class="detail-label">Nomor Pembayaran</span><strong>{{ $payment->payment_number }}</strong></div>
-        <div><span class="detail-label">Tanggal Pembayaran</span><strong>{{ $payment->transaction_date->format('d M Y') }}</strong></div>
+        <div><span class="detail-label">Tanggal Pembayaran</span><strong>{{ $payment->transaction_date->format('d/m/Y') }}</strong></div>
         <div><span class="detail-label">Nomor Faktur Pembelian</span><strong>{{ $purchase->invoice_number }}</strong></div>
         <div><span class="detail-label">Supplier</span><strong>{{ $purchase->supplier?->name ?? '—' }}</strong></div>
         <div><span class="detail-label">Sumber Dana</span><strong>{{ $payment->payment_method === 'bank' ? 'Bank' : 'Kas' }}</strong></div>
         <div><span class="detail-label">Diajukan Oleh</span><strong>{{ $payment->creator?->name ?? '—' }}</strong></div>
-        <div><span class="detail-label">Tanggal Input</span><strong>{{ $payment->created_at?->format('d M Y H:i') ?? '—' }}</strong></div>
+        <div><span class="detail-label">Tanggal Input</span><strong>{{ $payment->created_at?->format('d/m/Y H:i') ?? '—' }}</strong></div>
         <div><span class="detail-label">Nominal Pembayaran</span><strong>Rp {{ number_format((float) $payment->total, 2, ',', '.') }}</strong></div>
         <div><span class="detail-label">Status Pengajuan</span><strong>{{ ucfirst($payment->status) }}</strong></div>
     </div>
     @if($payment->status === 'rejected')
         <div class="notice error-notice" style="margin-top:18px"><strong>Alasan penolakan:</strong> {{ $payment->rejection_reason ?: 'Tidak ada keterangan.' }}</div>
     @elseif($payment->status === 'verified')
-        <p style="margin-top:18px">Disetujui oleh {{ $payment->reviewer?->name ?? '—' }} pada {{ $payment->reviewed_at?->format('d M Y H:i') ?? '—' }}.</p>
+        <p style="margin-top:18px">Disetujui oleh {{ $payment->reviewer?->name ?? '—' }} pada {{ $payment->reviewed_at?->format('d/m/Y H:i') ?? '—' }}.</p>
     @endif
 </section>
 
 <section class="panel">
     <h2>Rincian Faktur Pembelian Asal</h2>
     <div class="form-grid" style="margin-bottom:18px">
-        <div><span class="detail-label">Tanggal Pembelian</span><strong>{{ $purchase->transaction_date->format('d M Y') }}</strong></div>
+        <div><span class="detail-label">Tanggal Pembelian</span><strong>{{ $purchase->transaction_date->format('d/m/Y') }}</strong></div>
         <div><span class="detail-label">Jenis Pembayaran</span><strong>{{ $purchase->payment_type === 'credit' ? 'Kredit' : 'Tunai' }}</strong></div>
-        <div><span class="detail-label">Jatuh Tempo</span><strong>{{ $purchase->due_date?->format('d M Y') ?? '—' }}</strong></div>
+        <div><span class="detail-label">Jatuh Tempo</span><strong>{{ $purchase->due_date?->format('d/m/Y') ?? '—' }}</strong></div>
         <div><span class="detail-label">Status Pembelian</span><strong>{{ ucfirst($purchase->status) }}</strong></div>
     </div>
     <div class="table-responsive">

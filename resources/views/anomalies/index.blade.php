@@ -4,16 +4,16 @@
 <div class="toolbar">
     <div>
         <h1>Deteksi Anomali &amp; Potensi Kecurangan</h1>
-        <p>Pemindaian read-only atas transaksi dan pengendalian internal. Periode {{ \Illuminate\Support\Carbon::parse($period['start'])->format('d M Y') }} s.d. {{ \Illuminate\Support\Carbon::parse($period['end'])->format('d M Y') }}.</p>
+        <p>Pemindaian read-only atas transaksi dan pengendalian internal. Periode {{ \Illuminate\Support\Carbon::parse($period['start'])->format('d/m/Y') }} s.d. {{ \Illuminate\Support\Carbon::parse($period['end'])->format('d/m/Y') }}.</p>
     </div>
 </div>
 
 <form class="panel anomaly-filter" method="get" action="{{ route('anomalies.index') }}">
     <label>Dari tanggal
-        <input type="date" name="start_date" value="{{ $period['start'] }}">
+        <input type="date" lang="id" name="start_date" value="{{ $period['start'] }}">
     </label>
     <label>Sampai tanggal
-        <input type="date" name="end_date" value="{{ $period['end'] }}">
+        <input type="date" lang="id" name="end_date" value="{{ $period['end'] }}">
     </label>
     <label>Tingkat keparahan
         <select name="severity">

@@ -8,14 +8,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/vogile.css') }}?v=20261130-tax-master">
+    <link rel="stylesheet" href="{{ asset('css/vogile.css') }}?v=20261204-ui-refresh-3">
 </head>
 <body class="app-shell">
     <input type="checkbox" id="sidebar-toggle" class="sidebar-toggle-input" aria-hidden="true">
 
     <aside class="app-sidebar" id="app-sidebar" aria-label="Navigasi utama VOGILE">
         <a class="sidebar-brand" href="{{ route('dashboard') }}" aria-label="VOGILE Dashboard">
-            <img src="{{ asset('images/vogile-logo.jpg') }}" alt="VOGILE — Integrated Enterprise System">
+            <img src="{{ asset('images/vogile-logo.png') }}" alt="VOGILE — Integrated Enterprise System">
         </a>
 
         <div class="sidebar-section-label">WORKSPACE</div>
@@ -167,5 +167,6 @@
         </main>
         <footer class="app-footer"><span>VOGILE · Integrated Enterprise System</span><span>PT Inti Sukses Sumatera</span></footer>
     </div>
+    <script src="{{ asset('js/vogile-format.js') }}?v=20261204-price-format" defer></script>
 </body>
 </html>

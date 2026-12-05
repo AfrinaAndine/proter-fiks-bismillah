@@ -1348,3 +1348,382 @@ button:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
 @media (max-width: 620px) {
     .anomaly-cards { grid-template-columns: 1fr; }
 }
+
+
+/* Kartu Stok FIFO — tipografi Inter, angka ringkas, dan garis tabel konsisten. */
+.fifo-report-panel, .fifo-report-panel * {
+    font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+}
+.fifo-report-panel { padding: 16px; }
+.fifo-report-panel h2 { margin: 0 0 6px; color: var(--navy); font-size: 16px; line-height: 1.35; font-weight: 700; }
+.fifo-report-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+.fifo-report-heading .muted, .fifo-report-panel > .muted { margin: 0; max-width: 900px; font-size: 11.5px; line-height: 1.5; }
+.fifo-legend { display: flex; flex-wrap: wrap; gap: 12px; color: var(--muted); font-size: 10.5px; white-space: nowrap; }
+.fifo-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.fifo-dot { width: 7px; height: 7px; border-radius: 50%; }
+.fifo-dot-in { background: #168c8c; }
+.fifo-dot-out { background: #d97706; }
+.fifo-table-wrap { width: 100%; overflow-x: auto; border: 1px solid #cfd9e3; border-radius: 8px; }
+.fifo-card-table, .fifo-layer-table { width: 100%; border-collapse: collapse; font-size: 10px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.fifo-card-table { min-width: 1080px !important; }
+.fifo-layer-table { min-width: 760px !important; }
+.fifo-card-table th, .fifo-card-table td, .fifo-layer-table th, .fifo-layer-table td {
+    padding: 7px 8px; border: 1px solid #cfd9e3; vertical-align: middle;
+}
+.fifo-card-table thead th, .fifo-layer-table thead th {
+    color: #33465f; background: #eef3f7; text-align: center; font-size: 10.5px;
+    font-weight: 700; letter-spacing: .12px; white-space: normal;
+}
+.fifo-card-table thead tr:first-child th { background: #e5edf4; }
+.fifo-card-table tbody td, .fifo-layer-table tbody td { font-size: 10px; }
+.fifo-card-table tbody tr:nth-child(even), .fifo-layer-table tbody tr:nth-child(even) { background: #f9fbfd; }
+.fifo-card-table tbody tr:hover, .fifo-layer-table tbody tr:hover { background: #f0f8f7; }
+.fifo-card-table .fifo-date { min-width: 78px; white-space: nowrap; }
+.fifo-description { min-width: 145px; }
+.fifo-description strong, .fifo-description small { display: block; }
+.fifo-description strong { color: #24364d; font-size: 10px; font-weight: 700; }
+.fifo-description small { margin-top: 3px; color: var(--muted); font-size: 9px; overflow-wrap: anywhere; }
+.fifo-number { text-align: right; white-space: nowrap; font-size: 9.75px !important; font-weight: 500; }
+.fifo-outgoing { color: #9a5411; font-weight: 700 !important; }
+.fifo-untracked { display: inline-block; padding: 3px 6px; border: 1px solid #f2d3a2; border-radius: 5px; color: #8a4b08; background: #fff8eb; font-size: 9px; }
+.fifo-muted { color: #9aa6b5; }
+.fifo-layer-lines { display: grid; gap: 0; min-width: 65px; }
+.fifo-card-table .fifo-layer-lines span {
+    display: block; padding: 3px 1px; border-bottom: 1px solid #cfd9e3;
+    text-align: right; white-space: nowrap; font-size: 9.75px; line-height: 1.35;
+}
+.fifo-card-table .fifo-layer-lines span:last-child { border-bottom: 0; }
+.fifo-empty { padding: 18px !important; color: var(--muted); text-align: center; }
+.fifo-card-total { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; padding: 12px 2px 0; color: var(--navy); font-size: 10px; font-variant-numeric: tabular-nums; }
+.fifo-card-total strong { margin-right: auto; font-size: 11px; }
+.fifo-order { display: inline-grid; width: 23px; height: 23px; place-items: center; border-radius: 50%; color: #fff; background: var(--teal); font-size: 10px; font-weight: 700; }
+.fifo-layer-table td { font-size: 10px; }
+@media (max-width: 900px) {
+    .fifo-report-heading { flex-direction: column; }
+    .fifo-legend { white-space: normal; }
+}
+
+/* GLOBAL UI TYPOGRAPHY — konsisten untuk seluruh halaman VOGILE. */
+:root {
+    font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 14px;
+    text-rendering: optimizeLegibility;
+}
+html, body, button, input, select, textarea, table, th, td,
+.app-shell, .app-shell *, .landing-shell, .landing-shell *,
+.auth-shell, .auth-shell *, .portal-form, .portal-form * {
+    font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+}
+body {
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+.app-content { font-size: 13.5px; }
+.app-content h1, .app-content .intro h1, .app-content .toolbar h1,
+.app-content .page-title, .app-content .topbar-heading h1 {
+    font-size: 23px;
+    line-height: 1.3;
+    font-weight: 700;
+    letter-spacing: -.35px;
+}
+.app-content h2, .app-content .panel h2, .app-content .report-heading h2 {
+    font-size: 17px;
+    line-height: 1.4;
+    font-weight: 650;
+}
+.app-content h3, .app-content .report-heading h3 { font-size: 15px; line-height: 1.4; font-weight: 650; }
+.app-content h4, .app-content h5, .app-content h6 { font-size: 13.5px; line-height: 1.4; font-weight: 650; }
+.app-content p, .app-content .muted, .app-content .form-text,
+.app-content .help-text, .app-content small { font-size: 12px; line-height: 1.55; }
+.app-content label, .app-content .form-label, .app-content .field-label { font-size: 12.5px; font-weight: 600; }
+.app-content input:not([type="checkbox"]):not([type="radio"]),
+.app-content select, .app-content textarea { font-size: 13px; }
+.app-content button, .app-content .button, .app-content .btn { font-size: 12.5px; }
+.app-content table { font-size: 12px; line-height: 1.45; }
+.app-content table th { font-size: 11px; font-weight: 650; }
+.app-content table td { font-size: 12px; font-weight: 400; }
+.app-sidebar, .app-sidebar * { font-size: 13px; }
+.sidebar-section-label { font-size: 10px !important; }
+.nav-link, .nav-group-toggle { font-size: 13px !important; }
+.topbar-eyebrow { font-size: 10px !important; }
+.topbar-role, .account-name, .sidebar-user-copy strong { font-size: 12.5px !important; }
+.sidebar-user-copy span { font-size: 11px !important; }
+.app-footer { font-size: 11px; }
+.cards small, .summary-card span { font-size: 11.5px !important; }
+.cards strong, .summary-card strong { font-size: 21px !important; line-height: 1.3; }
+.badge, .role-pill, .status-badge { font-size: 10.5px; }
+.portal-form label, .register-card label { font-size: 12.5px; }
+.portal-form input, .register-card input { min-height: 44px; font-size: 13.5px; }
+.auth-form-content h2, .register-card h1, .role-select-card h1 { font-size: 25px; line-height: 1.3; }
+.form-description, .role-select-description { font-size: 13px; }
+.landing-copy h1 { font-size: clamp(30px, 3.4vw, 44px); line-height: 1.15; }
+.landing-copy > p:not(.eyebrow) { font-size: 15px; line-height: 1.65; }
+.landing-info h2 { font-size: 21px; }
+.landing-info > p { font-size: 14px; }
+@media (max-width: 900px) {
+    .app-content h1, .app-content .intro h1, .app-content .toolbar h1,
+    .app-content .page-title, .app-content .topbar-heading h1 { font-size: 20px; }
+    .app-content h2, .app-content .panel h2, .app-content .report-heading h2 { font-size: 16px; }
+}
+@media (max-width: 560px) {
+    :root, body { font-size: 13px; }
+    .app-content { font-size: 13px; }
+    .app-content h1, .app-content .intro h1, .app-content .toolbar h1,
+    .app-content .page-title, .app-content .topbar-heading h1 { font-size: 18px; }
+    .app-content table th { font-size: 10px; }
+    .app-content table td { font-size: 11px; }
+}
+
+
+/* FINAL UI/UX REFINEMENT — consistent Inter typography and compact tables */
+html, body, body *, button, input, select, textarea, table, th, td {
+    font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+}
+body { font-size: 13.5px !important; line-height: 1.48 !important; }
+.app-content { font-size: 13px !important; }
+.app-content table:not(.fifo-card-table):not(.fifo-layer-table) {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px !important;
+    line-height: 1.4 !important;
+}
+.app-content table:not(.fifo-card-table):not(.fifo-layer-table) th {
+    padding: 10px 11px !important;
+    font-size: 10.5px !important;
+    font-weight: 650 !important;
+    line-height: 1.35 !important;
+    letter-spacing: .12px;
+}
+.app-content table:not(.fifo-card-table):not(.fifo-layer-table) td {
+    padding: 10px 11px !important;
+    font-size: 11.5px !important;
+    font-weight: 400 !important;
+    line-height: 1.45 !important;
+}
+.app-content h1, .app-content .page-title, .app-content .topbar-heading h1 {
+    font-size: 22px !important;
+    line-height: 1.28 !important;
+}
+.app-content h2, .app-content .panel h2 { font-size: 16px !important; }
+.app-content h3 { font-size: 14px !important; }
+.app-content p, .app-content small, .app-content .muted { font-size: 11.5px !important; }
+.app-content label, .app-content .form-label { font-size: 12px !important; }
+.app-content input:not([type=checkbox]):not([type=radio]),
+.app-content select, .app-content textarea { font-size: 12.5px !important; }
+.app-sidebar, .app-sidebar * { font-family: 'Inter', sans-serif !important; }
+.nav-link, .nav-group-toggle { font-size: 13px !important; }
+.sidebar-brand, .auth-logo-card, .landing-brand {
+    background: var(--navy) !important;
+    border-color: rgba(255,255,255,.12) !important;
+    box-shadow: none !important;
+}
+.sidebar-brand img, .auth-logo-card img, .landing-brand img {
+    background: transparent !important;
+    object-fit: contain !important;
+}
+.fifo-card-table, .fifo-layer-table { font-family: 'Inter', sans-serif !important; }
+.fifo-card-table th, .fifo-layer-table th { font-size: 10px !important; }
+.fifo-card-table td, .fifo-layer-table td { font-size: 10.5px !important; }
+
+
+/* VOGILE FINAL UI/UX REVISION — consistent Inter, compact typography, clear tables */
+:root { font-family: 'Inter', sans-serif !important; font-size: 14px; }
+html, body, body *, button, input, select, textarea, table, th, td,
+.app-shell, .app-shell *, .landing-shell, .landing-shell *, .auth-shell, .auth-shell *,
+.portal-form, .portal-form *, .register-card, .register-card * {
+    font-family: 'Inter', sans-serif !important;
+    font-synthesis: none;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+body { font-size: 13.5px !important; line-height: 1.5 !important; }
+.app-content { font-size: 13px !important; }
+.app-content h1, .app-content .page-title, .app-content .topbar-heading h1,
+.app-content .toolbar h1, .app-content .intro h1 { font-size: 22px !important; line-height: 1.3 !important; font-weight: 700 !important; letter-spacing: -.25px; }
+.app-content h2, .app-content .panel h2, .app-content .report-heading h2 { font-size: 16px !important; line-height: 1.4 !important; font-weight: 650 !important; }
+.app-content h3 { font-size: 14px !important; line-height: 1.4 !important; font-weight: 650 !important; }
+.app-content p, .app-content .muted, .app-content small, .app-content .help-text { font-size: 11.5px !important; line-height: 1.55 !important; }
+.app-content label, .app-content .form-label, .app-content .field-label { font-size: 12px !important; font-weight: 600 !important; }
+.app-content input:not([type=checkbox]):not([type=radio]), .app-content select, .app-content textarea { font-size: 12.5px !important; }
+.app-content button, .app-content .button, .app-content .btn { font-size: 12px !important; }
+.app-content table:not(.fifo-card-table):not(.fifo-layer-table) {
+    width: 100%; border-collapse: collapse !important; font-size: 11.5px !important; line-height: 1.45 !important;
+}
+.app-content table:not(.fifo-card-table):not(.fifo-layer-table) th {
+    padding: 10px 11px !important; font-size: 10.5px !important; font-weight: 650 !important;
+    line-height: 1.35 !important; letter-spacing: .1px; border: 1px solid #d8e0e8 !important;
+}
+.app-content table:not(.fifo-card-table):not(.fifo-layer-table) td {
+    padding: 10px 11px !important; font-size: 11.5px !important; font-weight: 400 !important;
+    line-height: 1.45 !important; border: 1px solid #d8e0e8 !important;
+}
+.app-sidebar, .app-sidebar * { font-family: 'Inter', sans-serif !important; }
+.app-sidebar { font-size: 13px !important; }
+.nav-link, .nav-group-toggle { font-size: 13px !important; }
+.sidebar-section-label { font-size: 10px !important; }
+.topbar-eyebrow { font-size: 10px !important; }
+.topbar-role, .account-name, .sidebar-user-copy strong { font-size: 12.5px !important; }
+.sidebar-user-copy span, .app-footer { font-size: 11px !important; }
+.cards small, .summary-card span { font-size: 11.5px !important; }
+.cards strong, .summary-card strong { font-size: 21px !important; line-height: 1.3 !important; }
+.badge, .role-pill, .status-badge { font-size: 10.5px !important; }
+
+/* Brand assets: transparent logo on navy surfaces, never a white rectangle. */
+.sidebar-brand, .auth-logo-card, .landing-brand {
+    background: var(--navy) !important;
+    border-color: rgba(255,255,255,.12) !important;
+    box-shadow: none !important;
+}
+.sidebar-brand img, .auth-logo-card img, .landing-brand img {
+    display: block; background: transparent !important; object-fit: contain !important;
+    object-position: center !important;
+}
+
+/* FIFO stock card: readable hierarchy, compact quantities, full solid grid. */
+.fifo-report-panel, .fifo-report-panel * { font-family: 'Inter', sans-serif !important; }
+.fifo-report-panel { padding: 16px !important; }
+.fifo-report-panel h2 { font-size: 16px !important; line-height: 1.4 !important; }
+.fifo-report-heading .muted, .fifo-report-panel > .muted { font-size: 11.5px !important; line-height: 1.5 !important; }
+.fifo-legend { font-size: 10.5px !important; }
+.fifo-table-wrap { width: 100%; overflow-x: auto; border: 1px solid #cfd9e3 !important; border-radius: 8px; }
+.fifo-card-table, .fifo-layer-table {
+    width: 100%; border-collapse: collapse !important; border-spacing: 0 !important;
+    font-family: 'Inter', sans-serif !important; font-size: 11px !important;
+    line-height: 1.4 !important; font-variant-numeric: tabular-nums;
+}
+.fifo-card-table { min-width: 1080px !important; }
+.fifo-layer-table { min-width: 760px !important; }
+.fifo-card-table th, .fifo-card-table td, .fifo-layer-table th, .fifo-layer-table td {
+    padding: 8px 9px !important; border: 1px solid #cfd9e3 !important;
+    vertical-align: middle !important;
+}
+.fifo-card-table thead th, .fifo-layer-table thead th {
+    color: #33465f !important; background: #eef3f7 !important; text-align: center !important;
+    font-size: 10px !important; line-height: 1.35 !important; font-weight: 700 !important;
+    letter-spacing: .1px; white-space: normal !important;
+}
+.fifo-card-table thead tr:first-child th { background: #e5edf4 !important; }
+.fifo-card-table tbody td, .fifo-layer-table tbody td { font-size: 11px !important; font-weight: 400 !important; }
+.fifo-card-table tbody tr:nth-child(even), .fifo-layer-table tbody tr:nth-child(even) { background: #f9fbfd !important; }
+.fifo-card-table tbody tr:hover, .fifo-layer-table tbody tr:hover { background: #f0f8f7 !important; }
+.fifo-description strong { font-size: 10.5px !important; font-weight: 700 !important; }
+.fifo-description small { font-size: 9.5px !important; }
+.fifo-number { text-align: right !important; white-space: nowrap !important; font-size: 10.5px !important; font-weight: 500 !important; }
+.fifo-outgoing { color: #9a5411 !important; font-weight: 700 !important; }
+.fifo-layer-lines { display: grid; gap: 0 !important; min-width: 65px; }
+.fifo-card-table .fifo-layer-lines span {
+    display: block; padding: 4px 1px !important; border-bottom: 1px solid #cfd9e3 !important;
+    text-align: right; white-space: nowrap; font-size: 10.5px !important; line-height: 1.4 !important;
+}
+.fifo-card-table .fifo-layer-lines span:last-child { border-bottom: 0 !important; }
+.fifo-card-total { font-size: 11px !important; }
+.fifo-card-total strong { font-size: 11.5px !important; }
+.fifo-layer-table td { font-size: 11px !important; }
+@media (max-width: 560px) {
+    body { font-size: 13px !important; }
+    .app-content h1, .app-content .page-title, .app-content .topbar-heading h1 { font-size: 19px !important; }
+    .app-content table:not(.fifo-card-table):not(.fifo-layer-table) th { font-size: 10px !important; }
+    .app-content table:not(.fifo-card-table):not(.fifo-layer-table) td { font-size: 11px !important; }
+}
+
+
+/* VOGILE — final cross-page consistency pass */
+:root { font-size: 14px !important; }
+html, body, body *, button, input, select, textarea, table, th, td {
+    font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+}
+body { font-size: 13.5px !important; line-height: 1.48 !important; }
+.app-sidebar { flex-basis: 286px; width: 286px; }
+.sidebar-brand {
+    min-height: 126px !important; height: 126px !important; margin: 0 0 18px !important;
+    padding: 8px !important; background: var(--navy) !important;
+}
+.sidebar-brand img { width: 100% !important; max-width: 228px !important; height: 110px !important; object-fit: contain !important; }
+.auth-logo-card {
+    width: 220px !important; height: 154px !important; margin-bottom: 20px !important;
+    padding: 5px !important; background: var(--navy) !important; border-color: rgba(255,255,255,.14) !important;
+}
+.auth-logo-card img { width: 100% !important; height: 100% !important; object-fit: contain !important; }
+.auth-logo-card-compact { width: 190px !important; height: 132px !important; }
+.landing-brand { width: 180px !important; height: 128px !important; padding: 5px !important; background: var(--navy) !important; }
+.landing-brand img { object-fit: contain !important; }
+.auth-shell { min-height: min(680px, calc(100vh - 32px)) !important; }
+.auth-brand-panel { padding: 34px 42px !important; }
+.auth-brand-panel h1 { max-width: 410px; margin: 10px 0 12px !important; font-size: 31px !important; line-height: 1.16 !important; }
+.auth-brand-description { font-size: 14px !important; line-height: 1.6 !important; }
+.auth-brand-kicker { font-size: 11px !important; }
+.auth-form-panel { padding: 30px 42px !important; }
+.auth-form-content h2 { font-size: 24px !important; }
+.auth-form-content .form-description { margin-bottom: 20px !important; font-size: 13px !important; }
+.portal-form { gap: 13px !important; }
+.portal-form input:not([type=checkbox]) { min-height: 42px !important; padding: 9px 12px !important; font-size: 13px !important; }
+.portal-submit { min-height: 42px !important; font-size: 13px !important; }
+.register-card { padding: 24px !important; }
+.register-card .auth-logo-card { margin-inline: auto; }
+@media (max-height: 760px) {
+    .auth-shell { min-height: 0 !important; }
+    .auth-brand-panel, .auth-form-panel { padding-top: 22px !important; padding-bottom: 22px !important; }
+    .auth-logo-card { width: 184px !important; height: 128px !important; margin-bottom: 12px !important; }
+    .auth-brand-panel h1 { font-size: 27px !important; }
+    .auth-form-content .form-description { margin-bottom: 12px !important; }
+    .portal-form { gap: 10px !important; }
+}
+.app-content { font-size: 13px !important; }
+.app-content h1, .app-content .intro h1, .app-content .toolbar h1, .app-content .page-title { font-size: 21px !important; }
+.app-content h2, .app-content .panel h2 { font-size: 16px !important; }
+.app-content label, .app-content .form-label { font-size: 12px !important; }
+.app-content input:not([type=checkbox]):not([type=radio]), .app-content select, .app-content textarea { min-height: 40px; font-size: 13px !important; }
+.app-content table:not(.fifo-card-table):not(.fifo-layer-table) { font-size: 12px !important; }
+.app-content table:not(.fifo-card-table):not(.fifo-layer-table) th { padding: 9px 10px !important; font-size: 10.5px !important; border: 1px solid #d5dee8 !important; }
+.app-content table:not(.fifo-card-table):not(.fifo-layer-table) td { padding: 9px 10px !important; font-size: 11.5px !important; border: 1px solid #d5dee8 !important; }
+.app-content .panel { padding: 18px !important; }
+.app-content .table-wrap { max-width: 100%; overflow-x: auto; }
+.app-content .button, .app-content button, .app-content .btn {
+    min-height: 38px !important; padding: 8px 14px !important; border-radius: 8px !important;
+    font-size: 12.5px !important; font-weight: 650 !important; line-height: 1.25 !important;
+}
+.app-content .button:not(.button-outline):not(.danger),
+.app-content button:not(.button-outline):not(.danger):not(.account-logout),
+.app-content .btn:not(.btn-outline):not(.btn-danger) { background: var(--teal) !important; }
+.app-content .button:not(.button-outline):not(.danger):hover,
+.app-content button:not(.button-outline):not(.danger):not(.account-logout):hover,
+.app-content .btn:not(.btn-outline):not(.btn-danger):hover { background: var(--teal-dark) !important; }
+.app-content .button-outline, .app-content .btn-outline { border-color: #cbd5e1 !important; color: var(--navy) !important; background: #fff !important; }
+.transaction-summary { width: min(100%, 620px) !important; max-width: 620px !important; margin-left: auto !important; padding: 16px 18px !important; }
+.transaction-summary > div { gap: 14px !important; font-size: 12.5px !important; }
+.transaction-summary .transaction-grand-total { font-size: 14px !important; }
+.transaction-summary .transaction-grand-total strong { font-size: 18px !important; }
+.ocr-panel {
+    padding: 18px 20px !important; border: 1px solid #b8c9d9 !important; border-radius: 12px !important;
+    background: linear-gradient(135deg, #f5f9fc 0%, #edf5f8 100%) !important;
+    box-shadow: 0 5px 16px rgba(23,43,77,.05) !important;
+}
+.ocr-panel-head strong { font-size: 15px !important; }
+.ocr-panel-head p { font-size: 12px !important; line-height: 1.55 !important; }
+.fifo-card-table, .fifo-layer-table { min-width: 0 !important; width: 100% !important; }
+.fifo-card-table th, .fifo-card-table td, .fifo-layer-table th, .fifo-layer-table td {
+    border: 1px solid #cbd5df !important; border-bottom: 1px solid #cbd5df !important;
+}
+.fifo-card-table .fifo-layer-lines span { border-bottom: 1px solid #cbd5df !important; border-bottom-style: solid !important; }
+.fifo-card-table tbody td, .fifo-layer-table tbody td, .fifo-number { font-size: 10.5px !important; }
+.fifo-card-table thead th, .fifo-layer-table thead th { font-size: 10px !important; }
+@media (max-width: 900px) {
+    .auth-shell { grid-template-columns: 1fr !important; }
+    .auth-brand-panel { min-height: 330px; }
+    .auth-form-panel { padding: 26px !important; }
+    .app-content { padding: 22px 18px 30px !important; }
+}
+
+.app-content .button, .app-content button:not(.danger):not(.btn-danger):not(.account-logout),
+.app-content .btn:not(.danger):not(.btn-danger) {
+    color: #fff !important; background: var(--teal) !important; border-color: var(--teal) !important;
+}
+.app-content .button:hover, .app-content button:not(.danger):not(.btn-danger):not(.account-logout):hover,
+.app-content .btn:not(.danger):not(.btn-danger):hover {
+    color: #fff !important; background: var(--teal-dark) !important; border-color: var(--teal-dark) !important;
+}
+.transaction-summary { width: 100% !important; max-width: 100% !important; margin-left: 0 !important; }
+.sidebar-brand { min-height: 138px !important; height: 138px !important; }
+.sidebar-brand img { max-width: 238px !important; height: 122px !important; }
