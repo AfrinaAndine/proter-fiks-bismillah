@@ -22,7 +22,7 @@ class CodeGeneratorService
         'employee' => 'KY-',
     ];
 
-    /** Membentuk prefix + 20 digit dengan counter yang dikunci dalam transaksi. */
+    /** Membentuk prefix + nomor urut dengan counter yang dikunci dalam transaksi. */
     public function next(string $type): string
     {
         $prefix = self::PREFIXES[$type] ?? throw new RuntimeException("Jenis kode [$type] tidak terdaftar.");
@@ -48,7 +48,7 @@ class CodeGeneratorService
 
             $sequence->increment('next_value');
 
-            return $prefix.str_pad($number, 20, '0', STR_PAD_LEFT);
+            return $prefix.$number;
         });
     }
 

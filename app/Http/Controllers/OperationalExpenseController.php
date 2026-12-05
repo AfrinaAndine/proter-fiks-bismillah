@@ -35,6 +35,6 @@ class OperationalExpenseController extends Controller
     {
         $expense = $service->create($request->validated(), $request->user());
 
-        return redirect()->route('expenses.index')->with('status', "Beban operasional {$expense->getKey()} berhasil dicatat dan langsung masuk ke jurnal umum.");
+        return redirect()->route('expenses.index')->with('status', "Beban operasional {$expense->getKey()} berhasil diajukan untuk verifikasi Owner.");
     }
 }

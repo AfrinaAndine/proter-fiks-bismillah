@@ -75,12 +75,24 @@
                     <th>Tanggal</th>
                     <th>Nama Akun</th>
                     <th>Referensi</th>
+                    <th>Keterangan</th>
                     <th>Debet</th>
                     <th>Kredit</th>
                 </tr>
             </thead>
             <tbody>
                 @php($previousSource = null)
+                @php($sourceLabels = [
+                    'purchase' => 'Pembelian',
+                    'sale_revenue' => 'Penjualan',
+                    'sale_hpp' => 'Penjualan',
+                    'purchase_return' => 'Retur Pembelian',
+                    'sale_return' => 'Retur Penjualan',
+                    'sale_return_hpp' => 'Retur Penjualan',
+                    'payable_payment' => 'Pembayaran Utang',
+                    'receivable_payment' => 'Pembayaran Piutang',
+                    'operational_expense' => 'Beban Operasional',
+                ])
                 @forelse($entries as $entry)
                     @php($currentSource = in_array($entry->source_type, ['sale_revenue', 'sale_hpp'], true)
                         ? 'sale|'.$entry->source_id
@@ -91,6 +103,7 @@
                         <td>{{ $currentSource !== $previousSource ? $entry->entry_date->format('d-M') : '' }}</td>
                         <td><span class="{{ (float) $entry->credit > 0 ? 'journal-account-credit' : 'journal-account-debit' }}">{{ $entry->account?->name ?? 'Akun tidak ditemukan' }}</span></td>
                         <td>{{ $entry->account_code }}</td>
+                        <td>{{ $sourceLabels[$entry->source_type] ?? \Illuminate\Support\Str::headline($entry->source_type) }} · {{ $entry->source_id }}</td>
                         <td class="journal-money journal-debit">
                             {{ (float) $entry->debit > 0 ? 'Rp '.number_format((float) $entry->debit, 2, ',', '.') : '' }}
                         </td>
@@ -100,12 +113,12 @@
                     </tr>
                     @php($previousSource = $currentSource)
                 @empty
-                    <tr><td colspan="5" class="empty-state">Belum ada jurnal untuk filter yang dipilih.</td></tr>
+                    <tr><td colspan="6" class="empty-state">Belum ada jurnal untuk filter yang dipilih.</td></tr>
                 @endforelse
             </tbody>
             <tfoot>
                 <tr>
-                    <th colspan="3">Total</th>
+                    <th colspan="4">Total</th>
                     <th class="journal-money">Rp {{ number_format($totalDebit, 2, ',', '.') }}</th>
                     <th class="journal-money">Rp {{ number_format($totalCredit, 2, ',', '.') }}</th>
                 </tr>
