@@ -14,7 +14,7 @@
 @forelse($returns as $return)
 <tr>
     <td>{{ $return->return_number }}</td><td>{{ $return->sale_id }}</td><td>{{ $return->sale?->customer?->name }}</td>
-    <td>{{ $return->transaction_date->format('d M Y') }}</td>
+    <td>{{ $return->transaction_date->format('d/m/Y') }}</td>
     <td>Rp {{ number_format((float) $return->taxable_amount,2,',','.') }}</td>
     <td>PPN {{ number_format((float) $return->tax_rate,0,',','.') }}% · Rp {{ number_format((float) $return->tax_amount,2,',','.') }}</td>
     <td>Rp {{ number_format((float) $return->total,2,',','.') }}</td>

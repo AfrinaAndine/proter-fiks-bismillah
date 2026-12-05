@@ -35,7 +35,7 @@
                         <td><strong>{{ $payment->payment_number }}</strong></td>
                         <td>{{ $payment->purchase_invoice_number }}</td>
                         <td>{{ $payment->purchase?->supplier?->name ?? '—' }}</td>
-                        <td>{{ $payment->transaction_date->format('d M Y') }}</td>
+                        <td>{{ $payment->transaction_date->format('d/m/Y') }}</td>
                         <td>{{ $payment->payment_method === 'bank' ? 'Bank' : 'Kas' }}</td>
                         <td>Rp {{ number_format((float) $payment->total, 2, ',', '.') }}</td>
                         <td><span class="badge">{{ ucfirst($payment->status) }}</span></td>

@@ -9,7 +9,7 @@
 <thead><tr><th>Kode</th><th>Tanggal</th><th>Jenis Beban</th><th>Akun COA</th><th>Total Beban</th><th>Keterangan</th><th>Status</th><th>Aksi</th></tr></thead>
 <tbody>
 @forelse($expenses as $expense)<tr>
-<td>{{ $expense->id }}</td><td>{{ $expense->transaction_date->format('d M Y') }}</td><td>{{ $expense->name }}</td>
+<td>{{ $expense->id }}</td><td>{{ $expense->transaction_date->format('d/m/Y') }}</td><td>{{ $expense->name }}</td>
 <td>{{ $expense->account_code }} — {{ $expense->account?->name ?? '—' }}</td>
 <td>Rp {{ number_format((float) $expense->total,2,',','.') }}</td><td>{{ $expense->description ?: '—' }}</td><td><span class="badge">{{ $expense->status }}</span></td>
 <td>@if($expense->status === 'pending' && auth()->user()->can('expenses.verify'))<form method="post" action="{{ route('expenses.verify', $expense) }}">@csrf<button type="submit">Verifikasi</button></form>@else—@endif</td>
