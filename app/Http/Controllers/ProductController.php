@@ -27,10 +27,7 @@ class ProductController extends Controller
 
     public function store(StoreProductRequest $request, CodeGeneratorService $codes): RedirectResponse
     {
-        $data = $request->validated();
-        if (array_key_exists('tax_rate', $data)) {
-            $data['is_taxable'] = (float) $data['tax_rate'] > 0;
-        }
+        $data = $this->resolveTaxAttributes($request->validated());
         $openingQuantity = round((float) $data['opening_stock_quantity'], 2);
         $openingDate = $data['opening_stock_date'] ?? null;
         $openingUnitCost = isset($data['opening_unit_cost']) ? round((float) $data['opening_unit_cost'], 6) : null;
@@ -78,12 +75,33 @@ class ProductController extends Controller
     {
         // FormRequest update tidak memvalidasi saldo stok maupun data saldo awal.
         // Tarif PPN barang boleh diubah; baris transaksi lama menyimpan tarif pajaknya sendiri.
-        $data = $request->validated();
-        if (array_key_exists('tax_rate', $data)) {
-            $data['is_taxable'] = (float) $data['tax_rate'] > 0;
-        }
+        $data = $this->resolveTaxAttributes($request->validated());
         $product->update($data);
 
         return redirect()->route('products.index')->with('status', 'Data barang berhasil diperbarui. Saldo stok tetap dikelola melalui transaksi.');
+    }
+
+    /**
+     * Pilihan "Non-PPN / Tanpa Pajak" pada form dikirim sebagai tax_id kosong.
+     * Snapshot tarif lama harus ikut direset agar barang benar-benar menjadi 0%.
+     */
+    private function resolveTaxAttributes(array $data): array
+    {
+        if (empty($data['tax_id'])) {
+            $data['tax_id'] = null;
+
+            if (! array_key_exists('tax_rate', $data)) {
+                $data['tax_rate'] = 0;
+                $data['is_taxable'] = false;
+
+                return $data;
+            }
+        }
+
+        if (array_key_exists('tax_rate', $data)) {
+            $data['is_taxable'] = (float) $data['tax_rate'] > 0;
+        }
+
+        return $data;
     }
 }

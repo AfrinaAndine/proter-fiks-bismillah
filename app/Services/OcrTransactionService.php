@@ -35,7 +35,7 @@ class OcrTransactionService
         }
 
         $apiKey = trim((string) config('services.gemini.api_key'));
-        $model = $this->normalizeModel((string) config('services.gemini.model', 'gemini-2.5-flash'));
+        $model = $this->normalizeModel((string) config('services.gemini.model', 'gemini-3.5-flash-lite'));
 
         if ($apiKey === '') {
             throw new OcrException(
@@ -44,11 +44,13 @@ class OcrTransactionService
             );
         }
 
-        $url = sprintf(
-            'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s',
-            $model,
-            rawurlencode($apiKey),
-        );
+        $fallbacks = config('services.gemini.fallback_models', []);
+        $models = collect([$model, ...(is_array($fallbacks) ? $fallbacks : [])])
+            ->filter(fn ($candidate): bool => trim((string) $candidate) !== '')
+            ->map(fn ($candidate): string => $this->normalizeModel((string) $candidate))
+            ->unique()
+            ->values()
+            ->all();
 
         $payload = [
             'contents' => [[
@@ -66,29 +68,67 @@ class OcrTransactionService
             ],
         ];
 
-        try {
-            $response = Http::withHeaders([
-                'Accept' => 'application/json',
-            ])->timeout(self::TIMEOUT_SECONDS)->post($url, $payload);
-        } catch (ConnectionException $exception) {
-            Log::warning('OCR Gemini connection failed', ['message' => $exception->getMessage()]);
+        $response = null;
+        $lastStatus = null;
+        $lastBody = null;
 
-            throw new OcrException(
-                'Koneksi ke layanan OCR AI gagal atau melebihi batas waktu. Silakan periksa jaringan lalu coba lagi.',
-                504,
-                $exception,
+        foreach ($models as $attemptModel) {
+            $url = sprintf(
+                'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s',
+                $attemptModel,
+                rawurlencode($apiKey),
             );
-        }
 
-        if ($response->failed()) {
+            try {
+                $response = Http::withHeaders([
+                    'Accept' => 'application/json',
+                ])->timeout(self::TIMEOUT_SECONDS)->post($url, $payload);
+            } catch (ConnectionException $exception) {
+                Log::warning('OCR Gemini connection failed', ['message' => $exception->getMessage()]);
+
+                throw new OcrException(
+                    'Koneksi ke layanan OCR AI gagal atau melebihi batas waktu. Silakan periksa jaringan lalu coba lagi.',
+                    504,
+                    $exception,
+                );
+            }
+
+            if (! $response->failed()) {
+                break;
+            }
+
+            $lastStatus = $response->status();
+            $lastBody = mb_substr($response->body(), 0, 500);
+
             Log::warning('OCR Gemini request failed', [
-                'status' => $response->status(),
+                'status' => $lastStatus,
+                'model' => $attemptModel,
                 'url' => $this->maskedUrl($url),
-                'body' => mb_substr($response->body(), 0, 500),
+                'body' => $lastBody,
             ]);
 
+            if (! in_array($lastStatus, [404, 429, 500, 502, 503, 504], true)) {
+                break;
+            }
+        }
+
+        if (! $response || $response->failed()) {
+            if ($lastStatus === 503) {
+                throw new OcrException(
+                    'Layanan OCR AI sedang sibuk (status 503). Silakan coba beberapa saat lagi.',
+                    503,
+                );
+            }
+
+            if ($lastStatus === 429) {
+                throw new OcrException(
+                    'Kuota layanan OCR AI sedang penuh (status 429). Silakan coba beberapa saat lagi.',
+                    503,
+                );
+            }
+
             throw new OcrException(
-                'Layanan OCR AI tidak dapat memproses dokumen saat ini (status '.$response->status().'). Silakan coba beberapa saat lagi.',
+                'Layanan OCR AI tidak dapat memproses dokumen saat ini (status '.($lastStatus ?? 'tidak diketahui').'). Silakan coba beberapa saat lagi.',
                 502,
             );
         }
@@ -549,7 +589,7 @@ class OcrTransactionService
     {
         $model = preg_replace('#^models/#i', '', trim($model)) ?? '';
 
-        return trim($model, '/') !== '' ? trim($model, '/') : 'gemini-3-flash-preview';
+        return trim($model, '/') !== '' ? trim($model, '/') : 'gemini-3.5-flash-lite';
     }
 
     private function maskedUrl(string $url): string

@@ -38,7 +38,13 @@ return [
     // Gemini Multimodal API untuk pemindaian bukti transaksi (OCR AI).
     'gemini' => [
         'api_key' => env('GEMINI_API_KEY'),
-        'model' => env('GEMINI_MODEL', 'gemini-3-flash-preview'),
+        'model' => env('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
+        // Dipakai berurutan bila model utama sedang overload (HTTP 503) atau
+        // kehabisan kuota sementara, tanpa mengubah konfigurasi model utama.
+        'fallback_models' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('GEMINI_FALLBACK_MODELS', 'gemini-3.1-flash-lite,gemini-flash-lite-latest')),
+        ))),
     ],
 
 ];
