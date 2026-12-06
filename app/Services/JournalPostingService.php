@@ -11,7 +11,6 @@ use App\Models\SaleReturn;
 use App\Models\PayablePayment;
 use App\Models\ReceivablePayment;
 use App\Models\OperationalExpense;
-use App\Models\TaxTransaction;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -162,59 +161,6 @@ class JournalPostingService
         $this->createPair($debitAccount, $creditAccount, $sourceType, $sourceId, $entryDate, $description, $amount);
     }
 
-    /**
-     * Posting jurnal majemuk (lebih dari dua baris), misalnya setor PPN:
-     * Dr PPN Keluaran, Cr PPN Masukan, Cr Kas/Bank. Setiap baris berisi
-     * [alias akun di config atau kode COA, debit, kredit, uraian]. Baris bernilai nol
-     * dilewati. Total debit wajib sama dengan total kredit.
-     */
-    public function postLines(string $sourceType, string $sourceId, string $entryDate, array $lines): void
-    {
-        $this->assertVerifiedSource($sourceType, $sourceId);
-
-        $lines = collect($lines)->map(fn (array $line) => [
-            'alias' => $line[0],
-            'debit' => $this->validateAmount((float) $line[1]),
-            'credit' => $this->validateAmount((float) $line[2]),
-            'description' => $line[3],
-        ])->filter(fn (array $line) => $line['debit'] > 0 || $line['credit'] > 0)->values();
-
-        if ($lines->isEmpty() || ! $this->mayPost($sourceType, $sourceId, $lines->count())) {
-            return;
-        }
-
-        if (abs($lines->sum('debit') - $lines->sum('credit')) >= 0.005) {
-            throw ValidationException::withMessages(['journal' => "Jurnal {$sourceType} {$sourceId} tidak seimbang."]);
-        }
-
-        foreach ($lines as $line) {
-            JournalEntry::query()->create([
-                'source_type' => $sourceType,
-                'source_id' => $sourceId,
-                'account_code' => $this->resolveAccountReference($line['alias'])->getKey(),
-                'debit' => $line['debit'],
-                'credit' => $line['credit'],
-                'description' => $line['description'],
-                'entry_date' => $entryDate,
-            ]);
-        }
-    }
-
-    /** Referensi akun berupa alias config (cash, bank, ppn_output, ...) atau kode COA aktif. */
-    private function resolveAccountReference(string $reference): ChartOfAccount
-    {
-        if (config("vogile_journal.accounts.{$reference}") !== null) {
-            return $this->resolveConfiguredAccount($reference);
-        }
-
-        $account = ChartOfAccount::query()->where('code', $reference)->where('status', 'active')->first();
-        if (! $account) {
-            throw ValidationException::withMessages(['journal' => "Akun COA {$reference} tidak ditemukan atau tidak aktif."]);
-        }
-
-        return $account;
-    }
-
     private function resolveConfiguredAccount(string $accountAlias): ChartOfAccount
     {
         $accountName = config("vogile_journal.accounts.{$accountAlias}");
@@ -251,7 +197,6 @@ class JournalPostingService
             'payable_payment' => PayablePayment::query()->whereKey($sourceId)->value('status'),
             'receivable_payment' => ReceivablePayment::query()->whereKey($sourceId)->value('status'),
             'operational_expense' => OperationalExpense::query()->whereKey($sourceId)->value('status'),
-            'tax_transaction' => TaxTransaction::query()->whereKey($sourceId)->value('status'),
             default => null,
         };
 

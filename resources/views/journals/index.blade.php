@@ -92,7 +92,6 @@
                     'payable_payment' => 'Pembayaran Utang',
                     'receivable_payment' => 'Pembayaran Piutang',
                     'operational_expense' => 'Beban Operasional',
-                    'tax_transaction' => 'Transaksi Pajak',
                 ])
                 @forelse($entries as $entry)
                     @php($currentSource = in_array($entry->source_type, ['sale_revenue', 'sale_hpp'], true)

@@ -1,4 +1,3 @@
-
 /vendor/
 composer.lock
 
@@ -14,6 +13,3 @@ inflector-backup/
 
 # Dependencies
 /node_modules/
-
-# Backup project
-/proter-fiks-bismillah/
