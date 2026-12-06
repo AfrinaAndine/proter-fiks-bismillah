@@ -52,8 +52,8 @@
                 </details>
             @endif
 
-            @if(auth()->user()->can('purchases.manage') || auth()->user()->can('purchases.verify') || auth()->user()->can('purchase-returns.manage') || auth()->user()->can('purchase-returns.verify') || auth()->user()->can('payable-payments.manage') || auth()->user()->can('payable-payments.verify') || auth()->user()->can('sales.manage') || auth()->user()->can('sales.verify') || auth()->user()->can('sale-returns.manage') || auth()->user()->can('receivable-payments.manage') || auth()->user()->can('receivable-payments.verify') || auth()->user()->can('expenses.manage') || auth()->user()->can('expenses.view') || auth()->user()->can('tax-transactions.manage') || auth()->user()->can('tax-transactions.verify'))
-                <details class="nav-group" {{ request()->routeIs('purchases.*', 'purchase-returns.*', 'payable-payments.*', 'sales.*', 'sale-returns.*', 'receivable-payments.*', 'expenses.*', 'tax-transactions.*') ? 'open' : '' }}>
+            @if(auth()->user()->can('purchases.manage') || auth()->user()->can('purchases.verify') || auth()->user()->can('purchase-returns.manage') || auth()->user()->can('purchase-returns.verify') || auth()->user()->can('payable-payments.manage') || auth()->user()->can('payable-payments.verify') || auth()->user()->can('sales.manage') || auth()->user()->can('sales.verify') || auth()->user()->can('sale-returns.manage') || auth()->user()->can('receivable-payments.manage') || auth()->user()->can('receivable-payments.verify') || auth()->user()->can('expenses.manage') || auth()->user()->can('expenses.view'))
+                <details class="nav-group" {{ request()->routeIs('purchases.*', 'purchase-returns.*', 'payable-payments.*', 'sales.*', 'sale-returns.*', 'receivable-payments.*', 'expenses.*') ? 'open' : '' }}>
                     <summary class="nav-group-toggle"><x-vogile-icon name="arrow-left-right"/><span>Transaksi</span><x-vogile-icon name="chevron-down"/></summary>
                     <div class="nav-submenu">
                         @canany(['purchases.manage', 'purchases.verify'])
@@ -82,9 +82,6 @@
                         @endcan
                         @canany(['expenses.manage', 'expenses.view'])
                             <a class="nav-link {{ request()->routeIs('expenses.*') ? 'is-active' : '' }}" href="{{ route('expenses.index') }}"><x-vogile-icon name="receipt"/><span>Beban Operasional</span></a>
-                        @endcanany
-                        @canany(['tax-transactions.manage', 'tax-transactions.verify'])
-                            <a class="nav-link {{ request()->routeIs('tax-transactions.*') ? 'is-active' : '' }}" href="{{ route('tax-transactions.index') }}"><x-vogile-icon name="landmark"/><span>{{ auth()->user()->can('tax-transactions.verify') && ! auth()->user()->can('tax-transactions.manage') ? 'Verif Transaksi Pajak' : 'Transaksi Pajak' }}</span></a>
                         @endcanany
                     </div>
                 </details>
