@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ChartOfAccount;
+use App\Models\Customer;
 use App\Models\JournalEntry;
 use App\Models\InventoryLayer;
 use App\Models\InventoryLayerConsumption;
@@ -17,6 +18,7 @@ use App\Models\Sale;
 use App\Models\SaleDetail;
 use App\Models\SaleReturn;
 use App\Models\SaleReturnDetail;
+use App\Models\Supplier;
 use App\Services\AnomalyDetectionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -31,27 +33,43 @@ class ReportController extends Controller
      */
     public function purchases(Request $request): View
     {
-        $filters = $request->validate(['from' => ['nullable', 'date'], 'to' => ['nullable', 'date', 'after_or_equal:from']]);
+        $filters = $request->validate([
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+            'supplier_code' => ['nullable', 'string', 'exists:suppliers,supplier_code'],
+        ]);
         $query = Purchase::query()->with('creator')->where('status', 'verified')->orderByDesc('transaction_date');
         $this->applyDateFilters($query, $filters);
+        if (! empty($filters['supplier_code'])) {
+            $query->where('supplier_code', $filters['supplier_code']);
+        }
 
         return view('reports.purchases', [
             'purchases' => $query->paginate(20)->withQueryString(),
             'total' => (clone $query)->sum('total'),
             'filters' => $filters,
+            'suppliers' => Supplier::query()->orderBy('name')->get(['supplier_code', 'name']),
         ]);
     }
 
     public function sales(Request $request): View
     {
-        $filters = $request->validate(['from' => ['nullable', 'date'], 'to' => ['nullable', 'date', 'after_or_equal:from']]);
+        $filters = $request->validate([
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+            'customer_id' => ['nullable', 'string', 'exists:customers,id'],
+        ]);
         $query = Sale::query()->with('customer', 'creator')->where('status', 'verified')->orderByDesc('transaction_date');
         $this->applyDateFilters($query, $filters);
+        if (! empty($filters['customer_id'])) {
+            $query->where('customer_id', $filters['customer_id']);
+        }
 
         return view('reports.sales', [
             'sales' => $query->paginate(20)->withQueryString(),
             'total' => (clone $query)->sum('total'),
             'filters' => $filters,
+            'customers' => Customer::query()->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
@@ -380,6 +398,7 @@ class ReportController extends Controller
     public function payables(Request $request): View
     {
         $filters = $request->validate([
+            'supplier_code' => ['nullable', 'string', 'exists:suppliers,supplier_code'],
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date', 'after_or_equal:from'],
         ]);
@@ -389,6 +408,10 @@ class ReportController extends Controller
             ->where('status', 'verified')
             ->where('payment_type', 'credit')
             ->orderByDesc('transaction_date');
+
+        if (! empty($filters['supplier_code'])) {
+            $query->where('supplier_code', $filters['supplier_code']);
+        }
 
         $this->applyDateFilters($query, $filters);
 
@@ -414,12 +437,14 @@ class ReportController extends Controller
         return view('reports.payables', [
             'purchases' => $purchases,
             'filters' => $filters,
+            'suppliers' => Supplier::query()->orderBy('name')->get(['supplier_code', 'name']),
         ]);
     }
 
     public function receivables(Request $request): View
     {
         $filters = $request->validate([
+            'customer_id' => ['nullable', 'string', 'exists:customers,id'],
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date', 'after_or_equal:from'],
         ]);
@@ -430,6 +455,10 @@ class ReportController extends Controller
             ->where('payment_type', 'credit')
             ->orderByDesc('transaction_date');
 
+        if (! empty($filters['customer_id'])) {
+            $query->where('customer_id', $filters['customer_id']);
+        }
+
         $this->applyDateFilters($query, $filters);
 
         $sales = $query->get()->map(function (Sale $sale) {
@@ -438,7 +467,7 @@ class ReportController extends Controller
                 ->sum('total');
 
             $returned = (float) $sale->returns
-                            ->where('status', 'verified')
+                ->where('status', 'verified')
                 ->sum('total');
 
             $sale->received_total = $received;
@@ -454,6 +483,7 @@ class ReportController extends Controller
         return view('reports.receivables', [
             'sales' => $sales,
             'filters' => $filters,
+            'customers' => Customer::query()->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
@@ -736,7 +766,12 @@ class ReportController extends Controller
         $inventoryDifference = round($fifoInventoryValue - $inventoryControlBalance, 2);
         $inventoryReconciled = $inventoryAccount !== null && abs($inventoryDifference) < 0.01;
 
-        return view('reports.balance-sheet', compact(
+        // Neraca hanya berisi jurnal sampai tanggal laporan. Jika kosong, beri tahu
+        // tanggal jurnal pertama supaya pengguna tahu harus memilih tanggal berapa.
+        $hasJournalUntilAsOf = JournalEntry::query()->whereDate('entry_date', '<=', $asOf)->exists();
+        $firstJournalDate = $hasJournalUntilAsOf ? null : JournalEntry::query()->min('entry_date');
+
+        return view('reports.balance-sheet', compact('hasJournalUntilAsOf', 'firstJournalDate',
             'filters', 'asOf', 'assets', 'contraAssets', 'liabilities', 'equity', 'contraEquity',
             'totalAssetsBeforeContra', 'totalContraAssets', 'totalAssets', 'totalLiabilities',
             'totalEquityBeforeContra', 'totalContraEquity', 'totalEquityBeforeCurrentProfit',

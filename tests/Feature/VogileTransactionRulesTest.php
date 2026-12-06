@@ -74,22 +74,60 @@ class VogileTransactionRulesTest extends TestCase
         $this->assertSame('26026376 - 21', $codes->nextReceiptNumber());
     }
 
-    public function test_code_generator_uses_separate_twenty_digit_sequences(): void
+    public function test_pending_short_codes_are_padded_to_twenty_digits_with_their_details(): void
+    {
+        $user = $this->makeUser('Sales', 'sales-pad');
+        $customer = Customer::create(['id' => 'PL-00000000000000000009', 'name' => 'Pelanggan Pad']);
+        \Illuminate\Support\Facades\DB::table('products')->insert(['code' => 'BR-00000000000000000009', 'name' => 'Barang Pad', 'created_at' => now(), 'updated_at' => now()]);
+        foreach (['PJ-3' => 'pending', 'PJ-5' => 'verified'] as $id => $status) {
+            Sale::create(['id' => $id, 'customer_id' => $customer->getKey(), 'transaction_date' => now()->toDateString(), 'payment_type' => 'cash',
+                'tax_mode' => 'exclusive', 'tax_rate' => 0, 'tax_amount' => 0, 'cash_discount_rate' => 0, 'total' => 1000, 'status' => $status, 'created_by' => $user->getKey()]);
+        }
+        \Illuminate\Support\Facades\DB::table('sale_details')->insert(['sale_id' => 'PJ-3', 'product_code' => 'BR-00000000000000000009', 'quantity' => 1, 'unit_price' => 1000, 'subtotal' => 1000, 'created_at' => now(), 'updated_at' => now()]);
+
+        $migration = require database_path('migrations/2026_12_06_000200_pad_short_transaction_codes.php');
+        $migration->up();
+
+        $this->assertDatabaseHas('sales', ['id' => 'PJ-00000000000000000003']);
+        $this->assertDatabaseMissing('sales', ['id' => 'PJ-3']);
+        $this->assertDatabaseHas('sale_details', ['sale_id' => 'PJ-00000000000000000003']);
+        $this->assertDatabaseHas('sales', ['id' => 'PJ-5']);
+    }
+
+    public function test_code_generator_uses_separate_sequential_counters(): void
     {
         $codes = app(CodeGeneratorService::class);
 
-        $this->assertSame('BR-00000000000000000001', $codes->next('product'));
+        $expectedCodes = [
+            'sale' => 'PJ-00000000000000000001',
+            'purchase' => 'PM-00000000000000000001',
+            'sale_return' => 'RJ-00000000000000000001',
+            'purchase_return' => 'RM-00000000000000000001',
+            'payable_payment' => 'PH-00000000000000000001',
+            'receivable_payment' => 'PP-00000000000000000001',
+            'operational_expense' => 'BO-00000000000000000001',
+            'customer' => 'PL-00000000000000000001',
+            'supplier' => 'VD-00000000000000000001',
+            'product' => 'BR-00000000000000000001',
+            'employee' => 'KY-00000000000000000001',
+        ];
+
+        foreach ($expectedCodes as $type => $expectedCode) {
+            $this->assertSame($expectedCode, $codes->next($type));
+        }
+
         $this->assertSame('BR-00000000000000000002', $codes->next('product'));
-        $this->assertSame('PJ-00000000000000000001', $codes->next('sale'));
     }
 
-    public function test_only_admin_piutang_can_submit_and_verify_receivable_payments(): void
+    public function test_admin_piutang_can_submit_and_head_admin_can_verify_receivable_payments(): void
     {
         $salesUser = $this->makeUser('Sales', 'sales-payment');
         $adminPiutang = $this->makeUser('Admin Piutang', 'admin-piutang-payment');
+        $headAdmin = $this->makeUser('Kepala Admin', 'head-admin-receivable-payment');
         $this->assertFalse($salesUser->can('receivable-payments.manage'));
         $this->assertTrue($adminPiutang->can('receivable-payments.manage'));
-        $this->assertTrue($adminPiutang->can('receivable-payments.verify'));
+        $this->assertFalse($adminPiutang->can('receivable-payments.verify'));
+        $this->assertTrue($headAdmin->can('receivable-payments.verify'));
         $customer = Customer::create(['id' => 'PL-00000000000000000001', 'name' => 'Pelanggan Uji']);
         $sale = Sale::create([
             'id' => 'PJ-00000000000000000001',
@@ -116,11 +154,11 @@ class VogileTransactionRulesTest extends TestCase
 
         $this->assertSame('pending', $payment->status);
 
-        app(VerificationService::class)->verifikasiPembayaranPiutang($payment, $adminPiutang);
+        app(VerificationService::class)->verifikasiPembayaranPiutang($payment, $headAdmin);
         $this->assertDatabaseHas('receivable_payments', [
             'payment_number' => $payment->getKey(),
             'status' => 'verified',
-            'reviewed_by' => $adminPiutang->getKey(),
+            'reviewed_by' => $headAdmin->getKey(),
         ]);
     }
 

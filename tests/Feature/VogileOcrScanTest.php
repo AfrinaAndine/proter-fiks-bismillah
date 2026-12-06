@@ -27,7 +27,7 @@ class VogileOcrScanTest extends TestCase
         $this->seed([VogileAccessSeeder::class, VogileTaxSeeder::class]);
         config([
             'services.gemini.api_key' => 'test-gemini-key',
-            'services.gemini.model' => 'gemini-2.5-flash',
+            'services.gemini.model' => 'gemini-3.5-flash-lite',
         ]);
     }
 
@@ -42,7 +42,7 @@ class VogileOcrScanTest extends TestCase
             );
         }
 
-        $this->assertSame('gemini-2.5-flash', config('services.gemini.model'));
+        $this->assertSame('gemini-3.5-flash-lite', config('services.gemini.model'));
     }
 
     public function test_purchase_receipt_is_extracted_and_supplier_and_items_are_matched(): void
@@ -111,7 +111,7 @@ class VogileOcrScanTest extends TestCase
             $parts = $payload['contents'][0]['parts'] ?? [];
             parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
 
-            return str_contains($request->url(), 'models/gemini-2.5-flash:generateContent')
+            return str_contains($request->url(), 'models/gemini-3.5-flash-lite:generateContent')
                 && ! str_contains($request->url(), 'models/models/')
                 && ($query['key'] ?? null) === 'test-gemini-key'
                 && ($payload['generationConfig']['responseMimeType'] ?? null) === 'application/json'
@@ -122,7 +122,7 @@ class VogileOcrScanTest extends TestCase
 
     public function test_model_config_with_models_prefix_is_normalized_in_request_url(): void
     {
-        config(['services.gemini.model' => 'models/gemini-2.5-flash']);
+        config(['services.gemini.model' => 'models/gemini-3.5-flash-lite']);
         $buyer = $this->makeUser('Admin Pembelian', 'ocr.model-normalize');
 
         $this->fakeGemini([
@@ -136,7 +136,7 @@ class VogileOcrScanTest extends TestCase
         ])->assertOk();
 
         Http::assertSent(function (Request $request): bool {
-            return str_contains($request->url(), '/models/gemini-2.5-flash:generateContent')
+            return str_contains($request->url(), '/models/gemini-3.5-flash-lite:generateContent')
                 && ! str_contains($request->url(), 'models/models/');
         });
     }
@@ -350,6 +350,77 @@ class VogileOcrScanTest extends TestCase
             'document_type' => 'sale',
             'file' => UploadedFile::fake()->create('struk.jpg', 200, 'image/jpeg'),
         ])->assertStatus(422)->assertJsonValidationErrors('document_type');
+    }
+
+    public function test_ocr_falls_back_to_stable_model_when_primary_is_overloaded(): void
+    {
+        config([
+            'services.gemini.model' => 'gemini-3-flash-preview',
+            'services.gemini.fallback_models' => ['gemini-3.5-flash-lite'],
+        ]);
+        $buyer = $this->makeUser('Admin Pembelian', 'ocr.fallback');
+
+        $requestedModels = [];
+        Http::fake(function (Request $request) use (&$requestedModels) {
+            $requestedModels[] = $request->url();
+
+            if (str_contains($request->url(), 'gemini-3-flash-preview')) {
+                return Http::response([
+                    'error' => [
+                        'code' => 503,
+                        'message' => 'This model is currently experiencing high demand.',
+                        'status' => 'UNAVAILABLE',
+                    ],
+                ], 503);
+            }
+
+            return Http::response([
+                'candidates' => [[
+                    'content' => ['parts' => [['text' => json_encode([
+                        'supplier_name' => null,
+                        'transaction_date' => '2026-12-02',
+                        'items' => [],
+                    ])]]],
+                    'finishReason' => 'STOP',
+                ]],
+            ], 200);
+        });
+
+        $this->actingAs($buyer)->postJson(route('ocr.scan'), [
+            'document_type' => 'purchase',
+            'file' => UploadedFile::fake()->create('struk.jpg', 200, 'image/jpeg'),
+        ])->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('result.data.transaction_date', '2026-12-02');
+
+        $this->assertCount(2, $requestedModels);
+        $this->assertStringContainsString('gemini-3-flash-preview', $requestedModels[0]);
+        $this->assertStringContainsString('gemini-3.5-flash-lite', $requestedModels[1]);
+    }
+
+    public function test_ocr_reports_friendly_busy_message_when_all_models_return_503(): void
+    {
+        config([
+            'services.gemini.model' => 'gemini-3-flash-preview',
+            'services.gemini.fallback_models' => ['gemini-3.5-flash-lite'],
+        ]);
+        $buyer = $this->makeUser('Admin Pembelian', 'ocr.busy');
+
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::response([
+                'error' => ['code' => 503, 'message' => 'high demand', 'status' => 'UNAVAILABLE'],
+            ], 503),
+        ]);
+
+        $this->actingAs($buyer)->postJson(route('ocr.scan'), [
+            'document_type' => 'purchase',
+            'file' => UploadedFile::fake()->create('struk.jpg', 200, 'image/jpeg'),
+        ])
+            ->assertStatus(503)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('message', fn (string $message): bool => str_contains($message, 'sibuk'));
+
+        Http::assertSentCount(2);
     }
 
     public function test_gemini_api_failure_returns_friendly_indonesian_message(): void

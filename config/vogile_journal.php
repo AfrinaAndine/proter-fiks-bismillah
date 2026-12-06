@@ -37,6 +37,9 @@ return [
         'expense_admin_general' => 'Beban Administrasi dan Umum',
     ],
 
+    // Tarif PPh badan (%) untuk nominal otomatis pada Transaksi Pajak.
+    'income_tax_rate' => 22,
+
     // Pilihan yang dapat diinput Kasir. Akun penyusutan tidak ditampilkan
     // karena memerlukan proses dan kebijakan penyusutan aset tersendiri.
     'expense_input_accounts' => [

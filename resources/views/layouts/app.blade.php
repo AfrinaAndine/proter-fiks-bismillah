@@ -8,14 +8,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/vogile.css') }}?v=20261204-ui-refresh-3">
+    <link rel="stylesheet" href="{{ asset('css/vogile.css') }}?v=20261130-tax-master">
 </head>
 <body class="app-shell">
     <input type="checkbox" id="sidebar-toggle" class="sidebar-toggle-input" aria-hidden="true">
 
     <aside class="app-sidebar" id="app-sidebar" aria-label="Navigasi utama VOGILE">
         <a class="sidebar-brand" href="{{ route('dashboard') }}" aria-label="VOGILE Dashboard">
-            <img src="{{ asset('images/vogile-logo.png') }}" alt="VOGILE — Integrated Enterprise System">
+            <img src="{{ asset('images/vogile-logo-transparent-hd.png') }}" alt="VOGILE — Integrated Enterprise System">
         </a>
 
         <div class="sidebar-section-label">WORKSPACE</div>
@@ -52,8 +52,8 @@
                 </details>
             @endif
 
-            @if(auth()->user()->can('purchases.manage') || auth()->user()->can('purchases.verify') || auth()->user()->can('purchase-returns.manage') || auth()->user()->can('purchase-returns.verify') || auth()->user()->can('payable-payments.manage') || auth()->user()->can('payable-payments.verify') || auth()->user()->can('sales.manage') || auth()->user()->can('sales.verify') || auth()->user()->can('sale-returns.manage') || auth()->user()->can('receivable-payments.manage') || auth()->user()->can('receivable-payments.verify') || auth()->user()->can('expenses.manage') || auth()->user()->can('expenses.view'))
-                <details class="nav-group" {{ request()->routeIs('purchases.*', 'purchase-returns.*', 'payable-payments.*', 'sales.*', 'sale-returns.*', 'receivable-payments.*', 'expenses.*') ? 'open' : '' }}>
+            @if(auth()->user()->can('purchases.manage') || auth()->user()->can('purchases.verify') || auth()->user()->can('purchase-returns.manage') || auth()->user()->can('purchase-returns.verify') || auth()->user()->can('payable-payments.manage') || auth()->user()->can('payable-payments.verify') || auth()->user()->can('sales.manage') || auth()->user()->can('sales.verify') || auth()->user()->can('sale-returns.manage') || auth()->user()->can('receivable-payments.manage') || auth()->user()->can('receivable-payments.verify') || auth()->user()->can('expenses.manage') || auth()->user()->can('expenses.view') || auth()->user()->can('tax-transactions.manage') || auth()->user()->can('tax-transactions.verify'))
+                <details class="nav-group" {{ request()->routeIs('purchases.*', 'purchase-returns.*', 'payable-payments.*', 'sales.*', 'sale-returns.*', 'receivable-payments.*', 'expenses.*', 'tax-transactions.*') ? 'open' : '' }}>
                     <summary class="nav-group-toggle"><x-vogile-icon name="arrow-left-right"/><span>Transaksi</span><x-vogile-icon name="chevron-down"/></summary>
                     <div class="nav-submenu">
                         @canany(['purchases.manage', 'purchases.verify'])
@@ -82,6 +82,9 @@
                         @endcan
                         @canany(['expenses.manage', 'expenses.view'])
                             <a class="nav-link {{ request()->routeIs('expenses.*') ? 'is-active' : '' }}" href="{{ route('expenses.index') }}"><x-vogile-icon name="receipt"/><span>Beban Operasional</span></a>
+                        @endcanany
+                        @canany(['tax-transactions.manage', 'tax-transactions.verify'])
+                            <a class="nav-link {{ request()->routeIs('tax-transactions.*') ? 'is-active' : '' }}" href="{{ route('tax-transactions.index') }}"><x-vogile-icon name="landmark"/><span>{{ auth()->user()->can('tax-transactions.verify') && ! auth()->user()->can('tax-transactions.manage') ? 'Verif Transaksi Pajak' : 'Transaksi Pajak' }}</span></a>
                         @endcanany
                     </div>
                 </details>
@@ -167,6 +170,5 @@
         </main>
         <footer class="app-footer"><span>VOGILE · Integrated Enterprise System</span><span>PT Inti Sukses Sumatera</span></footer>
     </div>
-    <script src="{{ asset('js/vogile-format.js') }}?v=20261204-price-format" defer></script>
 </body>
 </html>

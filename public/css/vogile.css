@@ -1349,6 +1349,18 @@ button:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
     .anomaly-cards { grid-template-columns: 1fr; }
 }
 
+/* Laporan Laba Rugi & Neraca: format dua kolom (rincian/jumlah) dan cetak A4. */
+.financial-report-toolbar { align-items: center; }
+.income-statement-table td:nth-child(n+2), .balance-sheet-table td:nth-child(n+2),
+.income-statement-table .report-total-row th:nth-child(n+2), .balance-sheet-table .report-total-row th:nth-child(n+2) { text-align: right; white-space: nowrap; }
+.income-statement-table .report-indent, .balance-sheet-table .report-indent { padding-left: 26px !important; text-align: left !important; }
+.balance-sheet-table .report-group-row th { padding: 8px 10px; color: var(--navy); background: #fff; text-align: left; font-weight: 700; }
+.income-statement-table .report-grand-row th, .balance-sheet-table .report-grand-row th { background: #e3edf5; border-top: 2px solid var(--navy); border-bottom: 3px double var(--navy); }
+@media print {
+    .financial-report-toolbar, .financial-report-filter { display: none !important; }
+    .financial-report-sheet { border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+    .income-statement-table, .balance-sheet-table { min-width: 0 !important; width: 100% !important; }
+    .income-statement-table td, .income-statement-table th, .balance-sheet-table td, .balance-sheet-table th { font-size: 9.5pt !important; padding: 4px 6px !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
 /* Kartu Stok FIFO — tipografi Inter, angka ringkas, dan garis tabel konsisten. */
 .fifo-report-panel, .fifo-report-panel * {
@@ -1727,3 +1739,1810 @@ body { font-size: 13.5px !important; line-height: 1.48 !important; }
 .transaction-summary { width: 100% !important; max-width: 100% !important; margin-left: 0 !important; }
 .sidebar-brand { min-height: 138px !important; height: 138px !important; }
 .sidebar-brand img { max-width: 238px !important; height: 122px !important; }
+
+/* ===== Gabungan dari branch natalya ===== */
+
+/* Kolom Aksi: judul dan seluruh isi sel selalu tepat di tengah. */
+.panel table.table-has-actions thead th:last-child,
+.panel table.table-has-actions tbody td:last-child {
+    text-align: center;
+    vertical-align: middle;
+}
+.panel table.table-has-actions tbody td:last-child > .inline-form {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+}
+.panel table.table-has-actions tbody td:last-child > .verification-actions,
+.panel table.table-has-actions tbody td:last-child > .payable-verification-row {
+    justify-content: center;
+    margin-left: auto;
+    margin-right: auto;
+}
+.panel table.table-has-actions tbody td:last-child .verification-actions {
+    justify-content: center;
+}
+
+/* Final VOGILE sidebar logo: transparent artwork, no card/frame, no image filters. */
+.app-sidebar .sidebar-brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    height: auto;
+    margin: 0 0 18px;
+    padding: 0;
+    overflow: visible;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+.app-sidebar .sidebar-brand img {
+    display: block;
+    width: 100%;
+    max-width: 190px;
+    height: auto;
+    max-height: none;
+    margin: 0 auto;
+    padding: 0;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    object-fit: contain;
+    object-position: center;
+    filter: none !important;
+    mix-blend-mode: normal !important;
+    box-shadow: none !important;
+}
+/* Perbaikan logo navbar landing page */
+.landing-brand {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+}
+
+.landing-brand img {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    object-fit: contain;
+}
+/* Menghilangkan kotak putih logo pada halaman login */
+.auth-logo-card {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+}
+
+.auth-logo-card img {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    object-fit: contain;
+}
+
+/* ========================================
+   TABEL DAFTAR RETUR PENJUALAN
+======================================== */
+
+.sale-return-panel {
+    overflow: hidden;
+}
+
+.sale-return-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border-radius: 8px;
+}
+
+.sale-return-table {
+    width: 100%;
+    min-width: 1495px;
+    table-layout: fixed;
+    border-collapse: collapse;
+    margin: 0;
+}
+
+.sale-return-table thead th {
+    background: #f7f9fb;
+    color: #687586;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+    text-transform: uppercase;
+    white-space: nowrap;
+    padding: 15px 12px;
+    border: 1px solid #dfe5eb;
+    vertical-align: middle;
+}
+
+.sale-return-table tbody td {
+    padding: 16px 12px;
+    border: 1px solid #dfe5eb;
+    text-align: center;
+    vertical-align: middle;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+.sale-return-table tbody tr {
+    height: 70px;
+}
+
+.sale-return-table tbody tr:hover {
+    background: #f8fafc;
+}
+
+.sale-return-table .return-number-cell {
+    color: #168c8c;
+    font-weight: 700;
+}
+
+.sale-return-table .return-money-cell {
+    white-space: nowrap;
+    font-size: 13px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+.sale-return-table .return-action-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    min-width: 155px;
+    text-align: center;
+}
+
+.sale-return-table .return-empty-cell {
+    padding: 28px 16px;
+    text-align: center;
+    color: #7b8794;
+}
+
+/* Scrollbar tabel */
+.sale-return-table-wrap::-webkit-scrollbar {
+    height: 10px;
+}
+
+.sale-return-table-wrap::-webkit-scrollbar-track {
+    background: #edf0f3;
+    border-radius: 10px;
+}
+
+.sale-return-table-wrap::-webkit-scrollbar-thumb {
+    background: #a0a0a0;
+    border-radius: 10px;
+}
+
+.sale-return-table-wrap::-webkit-scrollbar-thumb:hover {
+    background: #858585;
+}
+
+/* Perbaikan kolom nomor pada tabel retur penjualan */
+.sale-return-table {
+    min-width: 1650px;
+}
+
+.sale-return-table col:nth-child(1) {
+    width: 220px !important;
+}
+
+.sale-return-table col:nth-child(2) {
+    width: 240px !important;
+}
+
+.sale-return-table tbody td:nth-child(1),
+.sale-return-table tbody td:nth-child(2) {
+    padding-left: 10px;
+    padding-right: 10px;
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: center;
+}
+
+.sale-return-table tbody td:nth-child(1) {
+    color: #168c8c;
+    font-weight: 700;
+}
+
+/* Memunculkan kembali garis penutup tabel dokumen transaksi */
+
+/* Form Retur Penjualan */
+.return-form-table tbody tr:last-child td {
+    border-bottom: 1px solid #303030 !important;
+}
+
+/* Faktur Penjualan */
+.company-invoice-table tbody tr:last-child td {
+    border-bottom: 1px solid #b8c2ce !important;
+}
+
+/* ==========================================================
+   PERAPIAN TABEL VERIFIKASI PEMBELIAN DAN RETUR PEMBELIAN
+   ========================================================== */
+
+.verification-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+
+.purchase-verification-table,
+.purchase-return-verification-table {
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.purchase-verification-table {
+    width: 100%;
+    min-width: 1290px !important;
+}
+
+.purchase-return-verification-table {
+    width: 100%;
+    min-width: 1645px !important;
+}
+
+/* Lebar kolom Verifikasi Pembelian */
+.purchase-verification-table .purchase-col-invoice { width: 270px; }
+.purchase-verification-table .purchase-col-date { width: 115px; }
+.purchase-verification-table .purchase-col-supplier { width: 155px; }
+.purchase-verification-table .purchase-col-total { width: 155px; }
+.purchase-verification-table .purchase-col-status { width: 115px; }
+.purchase-verification-table .purchase-col-document { width: 225px; }
+.purchase-verification-table .purchase-col-action { width: 255px; }
+
+/* Lebar kolom Verifikasi Retur Pembelian */
+.purchase-return-verification-table .purchase-return-col-number { width: 245px; }
+.purchase-return-verification-table .purchase-return-col-invoice { width: 245px; }
+.purchase-return-verification-table .purchase-return-col-date { width: 115px; }
+.purchase-return-verification-table .purchase-return-col-dpp { width: 155px; }
+.purchase-return-verification-table .purchase-return-col-tax { width: 145px; }
+.purchase-return-verification-table .purchase-return-col-total { width: 155px; }
+.purchase-return-verification-table .purchase-return-col-status { width: 110px; }
+.purchase-return-verification-table .purchase-return-col-document { width: 225px; }
+.purchase-return-verification-table .purchase-return-col-action { width: 250px; }
+
+/* Perataan judul kolom */
+.purchase-verification-table thead th,
+.purchase-return-verification-table thead th {
+    text-align: center;
+    vertical-align: middle;
+    padding: 14px 10px;
+    white-space: nowrap;
+}
+
+/* Isi tabel */
+.purchase-verification-table tbody td,
+.purchase-return-verification-table tbody td {
+    padding: 16px 12px;
+    vertical-align: middle;
+}
+
+/* Nomor faktur dan nomor retur tidak terpotong */
+.purchase-verification-table .verification-id-cell,
+.purchase-return-verification-table .verification-id-cell {
+    text-align: center;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    word-break: normal;
+    font-size: 13px;
+}
+
+/* Tanggal dan status berada di tengah */
+.verification-center-cell {
+    text-align: center !important;
+    vertical-align: middle !important;
+}
+
+.verification-date-cell {
+    white-space: nowrap;
+}
+
+/* Nominal rupiah tetap satu baris dan rata kanan */
+.verification-money-cell {
+    text-align: right !important;
+    white-space: nowrap !important;
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Kolom supplier */
+.verification-text-cell {
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+/* Kolom dokumen */
+.verification-document-cell {
+    text-align: center;
+    vertical-align: middle;
+    overflow-wrap: anywhere;
+    word-break: normal;
+}
+
+.verification-document-cell a {
+    display: inline-block;
+    white-space: nowrap;
+}
+
+.verification-document-cell .field-hint {
+    display: block;
+    max-width: 100%;
+    margin-top: 5px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    word-break: normal;
+}
+
+/* Tombol Setujui dan Tolak sejajar di tengah */
+.purchase-verification-table .verification-cell,
+.purchase-return-verification-table .verification-cell {
+    min-width: 0;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.purchase-verification-table .verification-actions,
+.purchase-return-verification-table .verification-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: nowrap;
+    gap: 8px;
+    min-width: 0;
+}
+
+.purchase-verification-table .verification-actions button,
+.purchase-return-verification-table .verification-actions button {
+    min-width: 100px;
+    min-height: 40px;
+    padding: 9px 12px;
+    white-space: nowrap;
+}
+
+/* Pesan saat data masih kosong */
+.verification-empty-cell {
+    padding: 24px !important;
+    text-align: center !important;
+    color: var(--muted) !important;
+}
+
+/* Layar lebih kecil tetap menggunakan scroll horizontal */
+@media (max-width: 720px) {
+    .purchase-verification-table tbody td,
+    .purchase-return-verification-table tbody td {
+        padding: 12px 9px;
+    }
+
+    .purchase-verification-table .verification-actions,
+    .purchase-return-verification-table .verification-actions {
+        flex-wrap: nowrap;
+        justify-content: center;
+    }
+}
+
+/* Perataan kolom tabel Retur Penjualan */
+
+/* Default seluruh kolom rata kiri */
+.sale-return-table thead th,
+.sale-return-table tbody td {
+    text-align: left !important;
+}
+
+/* Kolom Tanggal rata tengah */
+.sale-return-table thead th:nth-child(4),
+.sale-return-table tbody td:nth-child(4) {
+    text-align: center !important;
+}
+
+/* Kolom Aksi rata tengah */
+.sale-return-table thead th:nth-child(9),
+.sale-return-table tbody td:nth-child(9) {
+    text-align: center !important;
+}
+
+/* Posisi tombol aksi tetap di tengah */
+.sale-return-table tbody td:nth-child(9) .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* =====================================================
+   UI VERIFIKASI PEMBELIAN DAN VERIFIKASI RETUR PEMBELIAN
+   Menyamakan tampilan dengan tabel Retur Penjualan
+===================================================== */
+
+/* Area tabel */
+.verification-table-wrap {
+    width: 100%;
+    overflow-x: auto !important;
+    overflow-y: hidden;
+    border-radius: 8px;
+}
+
+/* Pengaturan dasar kedua tabel */
+.purchase-verification-table,
+.purchase-return-verification-table {
+    width: 100%;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+    border-spacing: 0;
+}
+
+/* Lebar minimum */
+.purchase-verification-table {
+    min-width: 1250px !important;
+}
+
+.purchase-return-verification-table {
+    min-width: 1550px !important;
+}
+
+/* Header tabel */
+.purchase-verification-table thead th,
+.purchase-return-verification-table thead th {
+    background: #f7f9fb !important;
+    color: #687586 !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    text-align: center !important;
+    text-transform: uppercase;
+    white-space: nowrap !important;
+    padding: 15px 12px !important;
+    border: 1px solid #dfe5eb !important;
+    vertical-align: middle !important;
+}
+
+/* Isi tabel */
+.purchase-verification-table tbody td,
+.purchase-return-verification-table tbody td {
+    padding: 16px 12px !important;
+    border: 1px solid #dfe5eb !important;
+    text-align: left !important;
+    vertical-align: middle !important;
+    font-size: 14px;
+    line-height: 1.5;
+    background: #fff;
+}
+
+/* Tinggi baris */
+.purchase-verification-table tbody tr,
+.purchase-return-verification-table tbody tr {
+    height: 70px;
+}
+
+/* Efek hover */
+.purchase-verification-table tbody tr:hover td,
+.purchase-return-verification-table tbody tr:hover td {
+    background: #f8fafc;
+}
+
+/* Nomor faktur dan retur */
+.purchase-verification-table .verification-id-cell,
+.purchase-return-verification-table .verification-id-cell {
+    text-align: left !important;
+    white-space: nowrap !important;
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+    font-size: 13px;
+}
+
+/* Tanggal rata tengah */
+.purchase-verification-table tbody td:nth-child(2),
+.purchase-return-verification-table tbody td:nth-child(3) {
+    text-align: center !important;
+    white-space: nowrap !important;
+}
+
+/* Nominal tetap satu baris dan rata kiri */
+.purchase-verification-table .verification-money-cell,
+.purchase-return-verification-table .verification-money-cell {
+    text-align: left !important;
+    white-space: nowrap !important;
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Status rata kiri */
+.purchase-verification-table tbody td:nth-child(5),
+.purchase-return-verification-table tbody td:nth-child(7) {
+    text-align: left !important;
+}
+
+/* Dokumen */
+.verification-document-cell {
+    text-align: left !important;
+    overflow-wrap: anywhere;
+    word-break: normal;
+}
+
+.verification-document-cell a {
+    display: inline-block;
+    white-space: nowrap;
+}
+
+.verification-document-cell .field-hint {
+    display: block;
+    margin-top: 5px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+/* Kolom aksi rata tengah */
+.purchase-verification-table tbody td:last-child,
+.purchase-return-verification-table tbody td:last-child {
+    text-align: center !important;
+    vertical-align: middle !important;
+}
+
+/* Tombol Setujui dan Tolak */
+.purchase-verification-table .verification-actions,
+.purchase-return-verification-table .verification-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: nowrap;
+    gap: 8px;
+}
+
+/* Badge status */
+.purchase-verification-table .badge,
+.purchase-return-verification-table .badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+}
+
+/* Pesan tabel kosong */
+.purchase-verification-table .verification-empty-cell,
+.purchase-return-verification-table .verification-empty-cell {
+    text-align: center !important;
+    padding: 25px !important;
+    color: #7b8794;
+}
+
+/* ==========================================================
+   UI DASHBOARD KEPALA ADMIN
+   1. Verifikasi Pembelian
+   2. Verifikasi Retur Pembelian
+   3. Pembayaran Hutang
+   4. Verif Hutang
+========================================================== */
+
+
+/* ==========================================================
+   AREA TABEL
+========================================================== */
+
+.verification-table-wrap,
+.payable-payment-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-radius: 8px;
+}
+
+
+/* ==========================================================
+   PENGATURAN DASAR TABEL
+========================================================== */
+
+.purchase-verification-table,
+.purchase-return-verification-table,
+.payable-payment-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    border-spacing: 0;
+    margin: 0;
+}
+
+
+/* ==========================================================
+   LEBAR MINIMUM TABEL
+========================================================== */
+
+.purchase-verification-table {
+    min-width: 1250px;
+}
+
+.purchase-return-verification-table {
+    min-width: 1550px;
+}
+
+.payable-payment-table {
+    min-width: 1350px;
+}
+
+
+/* ==========================================================
+   LEBAR KOLOM VERIFIKASI PEMBELIAN
+========================================================== */
+
+.purchase-verification-table .purchase-col-invoice {
+    width: 220px;
+}
+
+.purchase-verification-table .purchase-col-date {
+    width: 125px;
+}
+
+.purchase-verification-table .purchase-col-supplier {
+    width: 145px;
+}
+
+.purchase-verification-table .purchase-col-total {
+    width: 145px;
+}
+
+.purchase-verification-table .purchase-col-status {
+    width: 110px;
+}
+
+.purchase-verification-table .purchase-col-document {
+    width: 205px;
+}
+
+.purchase-verification-table .purchase-col-action {
+    width: 200px;
+}
+
+
+/* ==========================================================
+   LEBAR KOLOM VERIFIKASI RETUR PEMBELIAN
+========================================================== */
+
+.purchase-return-verification-table .purchase-return-col-number {
+    width: 205px;
+}
+
+.purchase-return-verification-table .purchase-return-col-invoice {
+    width: 205px;
+}
+
+.purchase-return-verification-table .purchase-return-col-date {
+    width: 120px;
+}
+
+.purchase-return-verification-table .purchase-return-col-dpp {
+    width: 145px;
+}
+
+.purchase-return-verification-table .purchase-return-col-tax {
+    width: 125px;
+}
+
+.purchase-return-verification-table .purchase-return-col-total {
+    width: 140px;
+}
+
+.purchase-return-verification-table .purchase-return-col-status {
+    width: 105px;
+}
+
+.purchase-return-verification-table .purchase-return-col-document {
+    width: 205px;
+}
+
+.purchase-return-verification-table .purchase-return-col-action {
+    width: 200px;
+}
+
+
+/* ==========================================================
+   LEBAR KOLOM PEMBAYARAN HUTANG
+========================================================== */
+
+.payable-payment-table .payable-col-number {
+    width: 210px;
+}
+
+.payable-payment-table .payable-col-invoice {
+    width: 230px;
+}
+
+.payable-payment-table .payable-col-supplier {
+    width: 145px;
+}
+
+.payable-payment-table .payable-col-date {
+    width: 155px;
+}
+
+.payable-payment-table .payable-col-source {
+    width: 125px;
+}
+
+.payable-payment-table .payable-col-total {
+    width: 190px;
+}
+
+.payable-payment-table .payable-col-status {
+    width: 110px;
+}
+
+.payable-payment-table .payable-col-action {
+    width: 230px;
+}
+
+
+/* ==========================================================
+   HEADER TABEL
+========================================================== */
+
+.purchase-verification-table thead th,
+.purchase-return-verification-table thead th,
+.payable-payment-table thead th {
+    background: #f7f9fb;
+    color: #687586;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+    text-transform: uppercase;
+    white-space: nowrap;
+    padding: 15px 12px;
+    border: 1px solid #dfe5eb;
+    vertical-align: middle;
+}
+
+
+/* ==========================================================
+   ISI TABEL
+========================================================== */
+
+.purchase-verification-table tbody td,
+.purchase-return-verification-table tbody td,
+.payable-payment-table tbody td {
+    padding: 16px 12px;
+    border: 1px solid #dfe5eb;
+    text-align: left;
+    vertical-align: middle;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+
+/* Tinggi baris */
+
+.purchase-verification-table tbody tr,
+.purchase-return-verification-table tbody tr,
+.payable-payment-table tbody tr {
+    height: 70px;
+}
+
+
+/* Hover baris */
+
+.purchase-verification-table tbody tr:hover td,
+.purchase-return-verification-table tbody tr:hover td,
+.payable-payment-table tbody tr:hover td {
+    background: #f8fafc;
+}
+
+
+/* ==========================================================
+   NOMOR TRANSAKSI
+========================================================== */
+
+.verification-id-cell,
+.payable-number-cell {
+    text-align: left !important;
+    white-space: nowrap !important;
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+    font-size: 13px;
+}
+
+
+/* ==========================================================
+   TANGGAL - RATA TENGAH
+========================================================== */
+
+.purchase-verification-table tbody td:nth-child(2),
+.purchase-return-verification-table tbody td:nth-child(3),
+.payable-payment-table .payable-date-cell {
+    text-align: center !important;
+    white-space: nowrap !important;
+}
+
+
+/* ==========================================================
+   NOMINAL - RATA KIRI DAN SATU BARIS
+========================================================== */
+
+.verification-money-cell,
+.payable-money-cell {
+    text-align: left !important;
+    white-space: nowrap !important;
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+    font-variant-numeric: tabular-nums;
+}
+
+
+/* ==========================================================
+   DOKUMEN
+========================================================== */
+
+.verification-document-cell {
+    text-align: left !important;
+    overflow-wrap: anywhere;
+    word-break: normal;
+}
+
+.verification-document-cell a {
+    display: inline-block;
+    white-space: nowrap;
+}
+
+.verification-document-cell .field-hint {
+    display: block;
+    margin-top: 5px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    word-break: normal;
+}
+
+
+/* ==========================================================
+   STATUS - RATA KIRI
+========================================================== */
+
+.purchase-verification-table tbody td:nth-child(5),
+.purchase-return-verification-table tbody td:nth-child(7),
+.payable-payment-table tbody td:nth-child(7) {
+    text-align: left !important;
+}
+
+
+/* Badge status */
+
+.purchase-verification-table .badge,
+.purchase-return-verification-table .badge,
+.payable-payment-table .badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+}
+
+
+/* ==========================================================
+   PEMBAYARAN HUTANG - SUMBER DANA RATA KIRI
+========================================================== */
+
+.payable-payment-table .payable-source-cell {
+    text-align: left !important;
+    white-space: nowrap;
+}
+
+
+/* ==========================================================
+   KOLOM AKSI - RATA TENGAH
+========================================================== */
+
+.purchase-verification-table .verification-action-cell,
+.purchase-return-verification-table .verification-action-cell,
+.payable-payment-table .payable-action-cell {
+    text-align: center !important;
+    vertical-align: middle !important;
+}
+
+
+/* Tombol Setujui dan Tolak */
+
+.verification-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: nowrap;
+    gap: 8px;
+}
+
+.verification-actions button {
+    min-width: 78px;
+    min-height: 40px;
+    padding: 9px 11px;
+    white-space: nowrap;
+}
+
+
+/* Aksi Pembayaran Hutang */
+
+.payable-payment-table .payable-verification-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: nowrap;
+    gap: 8px;
+}
+
+.payable-payment-table .payable-verification-row > .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+}
+
+
+/* ==========================================================
+   PESAN DATA KOSONG
+========================================================== */
+
+.verification-empty-cell,
+.payable-empty-cell {
+    padding: 25px !important;
+    text-align: center !important;
+    color: #7b8794;
+}
+
+/* Memusatkan seluruh isi kolom Aksi Pembayaran Hutang */
+.payable-payment-table tbody td.payable-action-cell {
+    text-align: center !important;
+    vertical-align: middle !important;
+}
+
+.payable-payment-table tbody td.payable-action-cell > .payable-verification-row {
+    display: flex !important;
+    width: 100% !important;
+    box-sizing: border-box;
+    align-items: center !important;
+    justify-content: center !important;
+    margin: 0 auto !important;
+    gap: 8px;
+}
+
+.payable-payment-table tbody td.payable-action-cell .button {
+    margin: 0 auto;
+}
+
+/* =========================================
+   TABEL PEMBAYARAN HUTANG & VERIF HUTANG
+   ========================================= */
+
+.payable-payment-table {
+    width: 100%;
+    min-width: 1710px;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+
+/* Ukuran dan posisi isi tabel */
+.payable-payment-table th,
+.payable-payment-table td {
+    box-sizing: border-box;
+    padding: 16px 14px;
+    vertical-align: middle;
+    overflow: hidden;
+}
+
+/* Header boleh turun baris agar judul tidak terpotong */
+.payable-payment-table thead th {
+    white-space: normal !important;
+    text-align: center;
+    line-height: 1.4;
+    overflow-wrap: break-word;
+}
+
+/* Nomor transaksi */
+.payable-payment-table th:nth-child(1),
+.payable-payment-table td:nth-child(1) {
+    width: 320px;
+    text-align: left;
+}
+
+.payable-payment-table th:nth-child(2),
+.payable-payment-table td:nth-child(2) {
+    width: 320px;
+    text-align: left;
+}
+
+/* Supplier */
+.payable-payment-table th:nth-child(3),
+.payable-payment-table td:nth-child(3) {
+    width: 160px;
+    text-align: left;
+}
+
+/* Tanggal pembayaran */
+.payable-payment-table th:nth-child(4),
+.payable-payment-table td:nth-child(4) {
+    width: 220px;
+}
+
+.payable-payment-table td:nth-child(4) {
+    text-align: center;
+    white-space: nowrap;
+}
+
+/* Sumber dana */
+.payable-payment-table th:nth-child(5),
+.payable-payment-table td:nth-child(5) {
+    width: 140px;
+    text-align: left;
+}
+
+/* Nominal pembayaran */
+.payable-payment-table th:nth-child(6),
+.payable-payment-table td:nth-child(6) {
+    width: 230px;
+    text-align: left;
+    white-space: nowrap;
+}
+
+/* Status */
+.payable-payment-table th:nth-child(7),
+.payable-payment-table td:nth-child(7) {
+    width: 130px;
+    text-align: center !important;
+}
+
+/* Aksi */
+.payable-payment-table th:nth-child(8),
+.payable-payment-table td:nth-child(8) {
+    width: 190px;
+    text-align: center !important;
+}
+
+.payable-payment-table td:nth-child(1),
+.payable-payment-table td:nth-child(2) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+/* Tombol aksi selalu di tengah */
+.payable-payment-table .payable-verification-row {
+    display: flex !important;
+    width: 100%;
+    justify-content: center !important;
+    align-items: center !important;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 auto;
+}
+
+.payable-payment-table .payable-action-cell {
+    text-align: center !important;
+    vertical-align: middle !important;
+}
+
+/* ==========================================
+   TABEL PEMBAYARAN HUTANG & VERIF HUTANG
+   ========================================== */
+
+table.payable-payment-table {
+    width: 100%;
+    min-width: 1500px;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+
+/* Ukuran dan posisi umum */
+table.payable-payment-table th,
+table.payable-payment-table td {
+    box-sizing: border-box;
+    padding: 16px 14px;
+    vertical-align: middle;
+}
+
+/* Header tabel */
+table.payable-payment-table thead th {
+    text-align: center;
+    white-space: normal;
+    line-height: 1.4;
+}
+
+/* 1. Nomor Pembayaran */
+table.payable-payment-table th:nth-child(1),
+table.payable-payment-table td:nth-child(1) {
+    width: 280px;
+    text-align: left;
+}
+
+/* 2. Nomor Faktur Pembelian */
+table.payable-payment-table th:nth-child(2),
+table.payable-payment-table td:nth-child(2) {
+    width: 280px;
+    text-align: left;
+}
+
+/* Nomor transaksi tidak boleh terpotong atau turun baris */
+table.payable-payment-table tbody td:nth-child(1),
+table.payable-payment-table tbody td:nth-child(2) {
+    white-space: nowrap !important;
+    word-break: normal !important;
+    overflow-wrap: normal !important;
+    font-size: 13px;
+}
+
+/* 3. Supplier */
+table.payable-payment-table th:nth-child(3),
+table.payable-payment-table td:nth-child(3) {
+    width: 140px;
+    text-align: left;
+}
+
+/* 4. Tanggal Pembayaran */
+table.payable-payment-table th:nth-child(4),
+table.payable-payment-table td:nth-child(4) {
+    width: 170px;
+    text-align: center;
+    white-space: nowrap;
+}
+
+/* 5. Sumber Dana */
+table.payable-payment-table th:nth-child(5),
+table.payable-payment-table td:nth-child(5) {
+    width: 130px;
+    text-align: left;
+}
+
+/* 6. Nominal Pembayaran */
+table.payable-payment-table th:nth-child(6),
+table.payable-payment-table td:nth-child(6) {
+    width: 210px;
+    text-align: left;
+    white-space: nowrap;
+}
+
+/* 7. Status */
+table.payable-payment-table th:nth-child(7),
+table.payable-payment-table td:nth-child(7) {
+    width: 120px;
+    text-align: center !important;
+}
+
+/* 8. Aksi */
+table.payable-payment-table th:nth-child(8),
+table.payable-payment-table td:nth-child(8) {
+    width: 170px;
+    text-align: center !important;
+}
+
+/* Merapikan tombol pada kolom aksi */
+table.payable-payment-table tbody td:nth-child(8) .payable-verification-row {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    width: 100%;
+    gap: 8px;
+    margin: 0;
+}
+
+/* Ukuran tombol tetap konsisten */
+table.payable-payment-table tbody td:nth-child(8) .payable-verification-row > a,
+table.payable-payment-table tbody td:nth-child(8) .payable-verification-row > button {
+    flex: 0 0 auto;
+    margin: 0;
+}
+
+/* Posisi vertikal isi tabel */
+table.payable-payment-table tbody td {
+    vertical-align: middle !important;
+}
+
+/* Memusatkan isi kolom Aksi Pembayaran Hutang */
+.table-responsive table tbody td.verification-cell {
+    text-align: center !important;
+    vertical-align: middle !important;
+}
+
+/* Memusatkan pembungkus tombol */
+.table-responsive table tbody td.verification-cell .payable-verification-row {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+}
+
+/* Menghilangkan margin yang menggeser tombol */
+.table-responsive table tbody td.verification-cell .payable-verification-row a,
+.table-responsive table tbody td.verification-cell .payable-verification-row button {
+    margin: 0 !important;
+    float: none !important;
+    position: static !important;
+    transform: none !important;
+}
+
+/* ==========================================================
+   FINAL FIX - KOLOM AKSI TRANSAKSI KEPALA ADMIN
+   Berlaku untuk:
+   1. Verifikasi Pembelian
+   2. Verifikasi Retur Pembelian
+   3. Pembayaran Hutang
+   4. Verif Hutang
+========================================================== */
+
+/* 1. Samakan posisi header dan isi kolom Aksi */
+.purchase-verification-table thead th:last-child,
+.purchase-verification-table tbody td:last-child,
+.purchase-return-verification-table thead th:last-child,
+.purchase-return-verification-table tbody td:last-child,
+.payable-payment-table thead th:last-child,
+.payable-payment-table tbody td:last-child {
+    text-align: center !important;
+    vertical-align: middle !important;
+}
+
+/* 2. Hilangkan batas minimum yang membuat kolom Aksi melebar */
+.purchase-verification-table tbody td.verification-cell,
+.purchase-return-verification-table tbody td.verification-cell,
+.purchase-verification-table tbody td:last-child,
+.purchase-return-verification-table tbody td:last-child {
+    min-width: 0 !important;
+}
+
+/* 3. Samakan lebar kolom Aksi pembelian */
+.purchase-verification-table .purchase-col-action {
+    width: 200px !important;
+}
+
+/* 4. Samakan lebar kolom Aksi retur pembelian */
+.purchase-return-verification-table .purchase-return-col-action {
+    width: 200px !important;
+}
+
+/* 5. Samakan lebar kolom Aksi pembayaran hutang */
+.payable-payment-table .payable-col-action {
+    width: 190px !important;
+}
+
+/* 6. Pusatkan tombol Setujui dan Tolak */
+.purchase-verification-table .verification-actions,
+.purchase-return-verification-table .verification-actions {
+    display: flex !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    justify-content: center !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+    gap: 8px;
+    margin: 0 auto !important;
+}
+
+/* 7. Pusatkan tombol Lihat Detail / Periksa Detail */
+.payable-payment-table tbody td:last-child .payable-verification-row {
+    display: flex !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    justify-content: center !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+    gap: 8px;
+    margin: 0 auto !important;
+    padding: 0 !important;
+}
+
+/* 8. Hilangkan posisi atau margin yang menggeser tombol */
+.purchase-verification-table tbody td:last-child button,
+.purchase-return-verification-table tbody td:last-child button,
+.payable-payment-table tbody td:last-child .button {
+    float: none !important;
+    margin: 0 !important;
+    transform: none !important;
+}
+
+/* ==========================================
+   TABEL TRANSAKSI - DASHBOARD KEPALA ADMIN
+   ========================================== */
+
+.admin-transaction-wrap {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+
+.admin-transaction-table {
+    width: 100%;
+    min-width: max-content;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+
+.admin-transaction-table th,
+.admin-transaction-table td {
+    box-sizing: border-box;
+    padding: 15px 14px;
+    vertical-align: middle;
+    border-bottom: 1px solid #e5e9ee;
+    text-align: left;
+}
+
+.admin-transaction-table th {
+    text-align: center;
+    white-space: normal;
+    font-weight: 700;
+}
+
+.admin-transaction-table tbody td {
+    text-align: left;
+}
+
+/* Nomor transaksi dan faktur */
+.admin-transaction-table .transaction-number-cell {
+    white-space: nowrap;
+    overflow-wrap: normal;
+    word-break: normal;
+}
+
+/* Tanggal */
+.admin-transaction-table .transaction-date-cell {
+    text-align: center;
+    white-space: nowrap;
+}
+
+/* Status */
+.admin-transaction-table .transaction-status-cell {
+    text-align: center;
+    white-space: nowrap;
+}
+
+.admin-transaction-table .transaction-status-cell .badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Dokumen */
+.admin-transaction-table .transaction-document-cell {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+}
+
+.admin-transaction-table .transaction-document-cell a,
+.admin-transaction-table .transaction-document-cell small {
+    display: block;
+}
+
+/* Aksi */
+.admin-transaction-table .transaction-action-cell {
+    text-align: center !important;
+    vertical-align: middle;
+}
+
+.admin-transaction-table .transaction-action-group {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+    margin: 0 auto;
+}
+
+.admin-transaction-table .transaction-action-group form {
+    margin: 0;
+}
+
+.admin-transaction-table .transaction-action-group .button,
+.admin-transaction-table .transaction-action-group button {
+    margin: 0;
+    white-space: nowrap;
+}
+
+/* Pesan tabel kosong */
+.admin-transaction-table .transaction-empty-cell {
+    text-align: center;
+    padding: 24px;
+}
+
+/* Nomor dan nominal tidak memotong teks */
+.admin-transaction-table td {
+    overflow: visible;
+}
+
+/* Lebar minimum masing-masing tabel */
+.purchase-verification-table {
+    min-width: 1160px;
+}
+
+.purchase-return-verification-table {
+    min-width: 1535px;
+}
+
+.payable-payment-table {
+    min-width: 1410px;
+}
+
+@media (max-width: 768px) {
+    .admin-transaction-table th,
+    .admin-transaction-table td {
+        padding: 12px 10px;
+    }
+}
+
+/* ==========================================
+   PERBAIKAN KOLOM VERIFIKASI PEMBELIAN
+   DAN VERIFIKASI RETUR PEMBELIAN
+   ========================================== */
+
+/* Lebarkan kolom nomor retur dan faktur asal */
+.purchase-return-verification-table {
+    min-width: 1655px !important;
+    table-layout: fixed !important;
+}
+
+.purchase-return-verification-table col:nth-child(1),
+.purchase-return-verification-table col:nth-child(2) {
+    width: 280px !important;
+    min-width: 280px !important;
+}
+
+/* Nomor transaksi tidak terpotong atau bertumpuk */
+.purchase-return-verification-table td:nth-child(1),
+.purchase-return-verification-table td:nth-child(2) {
+    white-space: nowrap !important;
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+}
+
+/* Lebarkan sedikit kolom nomor faktur pembelian */
+.purchase-verification-table {
+    table-layout: fixed !important;
+    min-width: 1160px;
+}
+
+/* Status Verifikasi Pembelian */
+.purchase-verification-table th:nth-child(5),
+.purchase-verification-table td:nth-child(5) {
+    text-align: center !important;
+    vertical-align: middle !important;
+}
+
+.purchase-verification-table td:nth-child(5) .badge {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Status Verifikasi Retur Pembelian */
+.purchase-return-verification-table th:nth-child(7),
+.purchase-return-verification-table td:nth-child(7) {
+    text-align: center !important;
+    vertical-align: middle !important;
+}
+
+.purchase-return-verification-table td:nth-child(7) .badge {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Memperbaiki bentuk badge STATUS menjadi elips */
+
+/* Verifikasi Pembelian */
+.purchase-verification-table tbody td:nth-child(5) .badge,
+
+/* Verifikasi Retur Pembelian */
+.purchase-return-verification-table tbody td:nth-child(7) .badge {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+
+    width: fit-content !important;
+    margin: 0 auto !important;
+
+    padding: 5px 12px !important;
+    border-radius: 999px !important;
+
+    white-space: nowrap !important;
+    line-height: 1.2 !important;
+}
+
+/* Memastikan badge tetap berada di tengah kolom */
+.purchase-verification-table tbody td:nth-child(5),
+.purchase-return-verification-table tbody td:nth-child(7) {
+    text-align: center !important;
+    vertical-align: middle !important;
+}
+
+/* =========================================
+   MASTER DATA PAJAK - ACTION DROPDOWN
+========================================= */
+
+.tax-master-table .tax-action-heading,
+.tax-master-table .tax-action-cell {
+    text-align: center;
+    vertical-align: middle;
+}
+
+.tax-master-table .tax-action-cell {
+    min-width: 190px;
+}
+
+.tax-action-group {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    white-space: nowrap;
+}
+
+.tax-edit-button,
+.tax-more-button {
+    min-width: 76px;
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.tax-action-dropdown {
+    position: relative;
+    display: inline-block;
+}
+
+.tax-more-button {
+    gap: 8px;
+    padding: 0 12px;
+    border: 1px solid #d5dce5;
+    background: #f3f5f8;
+    color: #172b4d;
+    cursor: pointer;
+    list-style: none;
+}
+
+.tax-more-button::-webkit-details-marker {
+    display: none;
+}
+
+.tax-more-button:hover {
+    background: #e9eef4;
+}
+
+.tax-chevron {
+    font-size: 16px;
+    line-height: 1;
+}
+
+.tax-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 7px);
+    right: 0;
+    z-index: 100;
+    min-width: 155px;
+    padding: 6px;
+    background: #ffffff;
+    border: 1px solid #e0e5eb;
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(23, 43, 77, 0.14);
+}
+
+.tax-dropdown-menu form {
+    margin: 0;
+    width: 100%;
+}
+
+.tax-dropdown-item {
+    display: block;
+    width: 100%;
+    padding: 10px 12px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: #172b4d;
+    text-align: left;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.tax-dropdown-item:hover {
+    background: #f3f5f8;
+}
+
+.tax-delete-item {
+    color: #c62828;
+}
+
+.tax-delete-item:hover {
+    background: #fff0f0;
+}
+/* KHUSUS DASHBOARD SALES */
+.sales-dashboard-table th:last-child,
+.sales-dashboard-table td:last-child {
+    text-align: center !important;
+    vertical-align: middle;
+}
+
+.sales-dashboard-table td:last-child {
+    min-width: 150px;
+}
+
+.sales-dashboard-table td:last-child > div {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 38px;
+}
+
+.sales-dashboard-table td:last-child .button {
+    min-width: 112px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    margin: 0;
+}
+
+/* =========================================
+   DASHBOARD SALES - TABEL PENJUALAN
+========================================= */
+
+.sales-dashboard-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.sales-dashboard-table {
+    width: 100%;
+    min-width: 950px;
+    table-layout: fixed;
+    border-collapse: collapse !important;
+    border-spacing: 0;
+}
+
+.sales-dashboard-table th,
+.sales-dashboard-table td {
+    border: 1px solid #dfe5eb !important;
+    padding: 13px 12px !important;
+    vertical-align: middle !important;
+}
+
+.sales-dashboard-table thead th {
+    background: #f7f9fb;
+    text-align: center !important;
+    white-space: normal;
+    font-weight: 700;
+}
+
+.sales-dashboard-table tbody td:nth-child(1),
+.sales-dashboard-table tbody td:nth-child(2) {
+    overflow-wrap: anywhere;
+}
+
+.sales-dashboard-table tbody td.sales-date-cell,
+.sales-dashboard-table tbody td.sales-status-cell {
+    text-align: center !important;
+    white-space: nowrap;
+}
+
+.sales-dashboard-table th.sales-action-heading,
+.sales-dashboard-table td.sales-dashboard-action-cell {
+    text-align: center !important;
+    vertical-align: middle !important;
+}
+
+.sales-dashboard-table td.sales-dashboard-action-cell {
+    padding: 12px 8px !important;
+}
+
+.sales-dashboard-table .sales-action-wrap {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100%;
+    margin: 0 auto;
+}
+
+.sales-dashboard-table .sales-action-wrap .button {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    min-width: 110px;
+    min-height: 38px;
+    margin: 0 !important;
+    white-space: nowrap;
+}
+
+/* =========================================
+   TABEL BEBAN OPERASIONAL - GRID
+========================================= */
+
+.expenses-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.expenses-table {
+    width: 100%;
+    min-width: 950px;
+    table-layout: fixed;
+    border-collapse: collapse !important;
+    border-spacing: 0;
+}
+
+.expenses-table th,
+.expenses-table td {
+    border: 1px solid #dfe5eb !important;
+    padding: 13px 12px !important;
+    vertical-align: middle !important;
+}
+
+.expenses-table thead th {
+    background: #f7f9fb;
+    text-align: center !important;
+    font-weight: 700;
+    white-space: normal;
+}
+
+.expenses-table tbody td {
+    text-align: left;
+}
+
+/* Tanggal */
+.expenses-table tbody td.expense-date-cell {
+    text-align: center !important;
+    white-space: nowrap;
+}
+
+/* Status */
+.expenses-table tbody td.expense-status-cell {
+    text-align: center !important;
+    white-space: nowrap;
+}
+
+/* Kode */
+.expenses-table tbody td:first-child {
+    overflow-wrap: anywhere;
+}
+/* Kode Beban Operasional tetap satu baris */
+.expenses-table th:first-child,
+.expenses-table td:first-child {
+    width: 230px !important;
+    min-width: 230px !important;
+    white-space: nowrap !important;
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+}
+/* Perbaikan posisi tombol kembali pada halaman pilih akses */
+.role-select-shell > .auth-back {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    margin: 0;
+    padding: 6px 0;
+    color: #718096;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.5;
+    text-decoration: none;
+}
+
+.role-select-shell > .auth-back:hover {
+    color: #168C8C;
+}

@@ -1,4 +1,3 @@
-
 @extends('layouts.app', ['title' => 'Laporan Pembelian'])
 
 @section('content')
@@ -16,6 +15,15 @@
 
     <label>Sampai tanggal
         <input type="date" lang="id" name="to" value="{{ $filters['to'] ?? '' }}">
+    </label>
+
+    <label>Supplier
+        <select name="supplier_code">
+            <option value="">Semua Supplier</option>
+            @foreach($suppliers as $supplier)
+                <option value="{{ $supplier->supplier_code }}" @selected(($filters['supplier_code'] ?? '') === $supplier->supplier_code)>{{ $supplier->name }}</option>
+            @endforeach
+        </select>
     </label>
 
     <div class="filter-actions">

@@ -1,4 +1,3 @@
-
 @extends('layouts.app', ['title' => 'Informasi Piutang'])
 
 @section('content')
@@ -30,6 +29,15 @@
             name="to"
             value="{{ $filters['to'] ?? '' }}"
         >
+    </label>
+
+    <label>Pelanggan
+        <select name="customer_id">
+            <option value="">Semua Pelanggan</option>
+            @foreach($customers as $customer)
+                <option value="{{ $customer->id }}" @selected(($filters['customer_id'] ?? '') === $customer->id)>{{ $customer->name }}</option>
+            @endforeach
+        </select>
     </label>
 
     <div class="filter-actions">

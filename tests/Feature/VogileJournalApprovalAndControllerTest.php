@@ -62,13 +62,16 @@ class VogileJournalApprovalAndControllerTest extends TestCase
         $response = $this->actingAs($owner)->get(route('journals.index'));
         // Semua baris debit untuk transaksi tersebut harus muncul lebih dahulu,
         // baru seluruh baris kredit tanpa pola debit-kredit selang-seling.
-        $response->assertOk()->assertSeeInOrder([
+        $response->assertOk()
+            ->assertSee('Keterangan')
+            ->assertSee('Penjualan · '.$saleId)
+            ->assertSeeInOrder([
             'Kas', 'Kas', 'Harga Pokok Penjualan',
             'Penjualan', 'PPN Keluaran', 'Persediaan Barang Dagang',
         ]);
     }
 
-    public function test_expense_is_posted_to_journal_immediately_without_owner_verification(): void
+    public function test_expense_waits_for_owner_verification_before_journal_posting(): void
     {
         $cashier = $this->makeUser('Kasir', 'cashier-expense-pending');
         $owner = $this->makeUser('Owner', 'owner-expense-review');
@@ -79,9 +82,19 @@ class VogileJournalApprovalAndControllerTest extends TestCase
         ])->assertRedirect(route('expenses.index'));
 
         $expense = OperationalExpense::query()->latest('created_at')->firstOrFail();
-        $this->assertSame('verified', $expense->status);
+        $this->assertSame('pending', $expense->status);
+        $this->assertDatabaseCount('journal_entries', 0);
+        $this->actingAs($cashier)->post(route('expenses.verify', $expense))->assertForbidden();
+        $this->actingAs($owner)->get(route('expenses.index'))->assertOk()
+            ->assertSee(route('expenses.verify', $expense), false);
+        $this->actingAs($owner)->post(route('expenses.verify', $expense))
+            ->assertRedirect(route('expenses.index'));
+        $this->assertDatabaseHas('operational_expenses', [
+            'id' => $expense->getKey(),
+            'status' => 'verified',
+            'reviewed_by' => $owner->getKey(),
+        ]);
         $this->assertDatabaseCount('journal_entries', 2);
-        $this->assertNull(app('router')->getRoutes()->getByName('expenses.verify'));
         $entries = JournalEntry::query()->where('source_type', 'operational_expense')->where('source_id', $expense->getKey())->get();
         $this->assertCount(2, $entries);
         $this->assertEquals($entries->sum('debit'), $entries->sum('credit'));
