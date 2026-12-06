@@ -8,6 +8,7 @@ use App\Models\PurchaseReturn;
 use App\Models\ReceivablePayment;
 use App\Models\Sale;
 use App\Models\OperationalExpense;
+use App\Models\TaxTransaction;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -163,6 +164,24 @@ class VerificationService
             );
 
             return $expense;
+        });
+    }
+
+    /** Owner memverifikasi transaksi pajak yang diinput Kepala Admin, lalu jurnal dibentuk. */
+    public function verifikasiPajak(TaxTransaction $tax, User $reviewer): TaxTransaction
+    {
+        return DB::transaction(function () use ($tax, $reviewer) {
+            $tax = TaxTransaction::query()->lockForUpdate()->findOrFail($tax->getKey());
+            $this->ensureReviewable($tax, $reviewer);
+            $tax->update([
+                'status' => 'verified',
+                'reviewed_by' => $reviewer->getKey(),
+                'reviewed_at' => now(),
+                'rejection_reason' => null,
+            ]);
+            app(TaxTransactionService::class)->post($tax);
+
+            return $tax;
         });
     }
 
