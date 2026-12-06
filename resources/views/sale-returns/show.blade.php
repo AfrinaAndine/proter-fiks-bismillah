@@ -1,3 +1,4 @@
+
 @extends('layouts.app', ['title' => 'Form Retur Penjualan'])
 
 @section('content')
@@ -11,7 +12,6 @@
     $returnDpp = (float) ($saleReturn->taxable_amount ?? $returnSubtotal);
     $returnTax = (float) ($saleReturn->tax_amount ?? 0);
     $returnTotal = (float) $saleReturn->total;
-    $minimumRows = 18;
 @endphp
 
 <div class="toolbar return-form-toolbar">
@@ -85,11 +85,6 @@
                         <td></td>
                     </tr>
                 @endforeach
-                @for($blank = $saleReturn->details->count(); $blank < $minimumRows; $blank++)
-                    <tr class="return-empty-row">
-                        <td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td>
-                    </tr>
-                @endfor
             </tbody>
         </table>
     </div>

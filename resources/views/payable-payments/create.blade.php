@@ -42,7 +42,7 @@
     </div>
 
     <label>Tanggal Pembayaran
-        <input type="date" name="transaction_date" value="{{ old('transaction_date', now()->toDateString()) }}" required>
+        <input type="date" lang="id" name="transaction_date" value="{{ old('transaction_date', now()->toDateString()) }}" required>
         @error('transaction_date')<small class="error">{{ $message }}</small>@enderror
     </label>
 

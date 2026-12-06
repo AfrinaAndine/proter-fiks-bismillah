@@ -15,7 +15,7 @@
 
     <aside class="app-sidebar" id="app-sidebar" aria-label="Navigasi utama VOGILE">
         <a class="sidebar-brand" href="{{ route('dashboard') }}" aria-label="VOGILE Dashboard">
-            <img src="{{ asset('images/vogile-logo.jpg') }}" alt="VOGILE — Integrated Enterprise System">
+            <img src="{{ asset('images/vogile-logo-transparent-hd.png') }}" alt="VOGILE — Integrated Enterprise System">
         </a>
 
         <div class="sidebar-section-label">WORKSPACE</div>

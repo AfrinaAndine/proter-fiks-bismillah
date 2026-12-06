@@ -16,27 +16,27 @@
     <h2>Informasi Pengajuan Pembayaran</h2>
     <div class="form-grid">
         <div><span class="detail-label">Nomor Pembayaran</span><strong>{{ $payment->payment_number }}</strong></div>
-        <div><span class="detail-label">Tanggal Pembayaran</span><strong>{{ $payment->transaction_date->format('d M Y') }}</strong></div>
+        <div><span class="detail-label">Tanggal Pembayaran</span><strong>{{ $payment->transaction_date->format('d/m/Y') }}</strong></div>
         <div><span class="detail-label">Nomor Penjualan</span><strong>{{ $sale->id }}</strong></div>
         <div><span class="detail-label">Pelanggan</span><strong>{{ $sale->customer?->name ?? '—' }}</strong></div>
         <div><span class="detail-label">Diajukan Oleh</span><strong>{{ $payment->creator?->name ?? '—' }}</strong></div>
-        <div><span class="detail-label">Tanggal Input</span><strong>{{ $payment->created_at?->format('d M Y H:i') ?? '—' }}</strong></div>
+        <div><span class="detail-label">Tanggal Input</span><strong>{{ $payment->created_at?->format('d/m/Y H:i') ?? '—' }}</strong></div>
         <div><span class="detail-label">Nominal Pembayaran</span><strong>Rp {{ number_format((float) $payment->total, 2, ',', '.') }}</strong></div>
         <div><span class="detail-label">Status Pengajuan</span><strong>{{ ucfirst($payment->status) }}</strong></div>
     </div>
     @if($payment->status === 'rejected')
         <div class="notice error-notice" style="margin-top:18px"><strong>Alasan penolakan:</strong> {{ $payment->rejection_reason ?: 'Tidak ada keterangan.' }}</div>
     @elseif($payment->status === 'verified')
-        <p style="margin-top:18px">Disetujui oleh {{ $payment->reviewer?->name ?? '—' }} pada {{ $payment->reviewed_at?->format('d M Y H:i') ?? '—' }}.</p>
+        <p style="margin-top:18px">Disetujui oleh {{ $payment->reviewer?->name ?? '—' }} pada {{ $payment->reviewed_at?->format('d/m/Y H:i') ?? '—' }}.</p>
     @endif
 </section>
 
 <section class="panel">
     <h2>Rincian Faktur Penjualan Asal</h2>
     <div class="form-grid" style="margin-bottom:18px">
-        <div><span class="detail-label">Tanggal Penjualan</span><strong>{{ $sale->transaction_date->format('d M Y') }}</strong></div>
+        <div><span class="detail-label">Tanggal Penjualan</span><strong>{{ $sale->transaction_date->format('d/m/Y') }}</strong></div>
         <div><span class="detail-label">Jenis Pembayaran</span><strong>{{ $sale->payment_type === 'credit' ? 'Kredit' : 'Tunai' }}</strong></div>
-        <div><span class="detail-label">Jatuh Tempo</span><strong>{{ $sale->due_date?->format('d M Y') ?? '—' }}</strong></div>
+        <div><span class="detail-label">Jatuh Tempo</span><strong>{{ $sale->due_date?->format('d/m/Y') ?? '—' }}</strong></div>
         <div><span class="detail-label">Status Penjualan</span><strong>{{ ucfirst($sale->status) }}</strong></div>
     </div>
     <div class="table-responsive">
