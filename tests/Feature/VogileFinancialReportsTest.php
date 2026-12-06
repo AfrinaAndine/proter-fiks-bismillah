@@ -237,4 +237,17 @@ class VogileFinancialReportsTest extends TestCase
             'entry_date' => $date,
         ]);
     }
+
+    public function test_balance_sheet_explains_when_no_journal_exists_until_selected_date(): void
+    {
+        $owner = $this->makeOwner('owner-empty-notice');
+        $this->journal('1101', '2026-12-05', 1000000, 0, 'Kas');
+        $this->journal('3101', '2026-12-05', 0, 1000000, 'Modal');
+
+        $this->actingAs($owner)->get(route('reports.balance-sheet', ['as_of' => '2026-11-30']))
+            ->assertOk()->assertViewHas('hasJournalUntilAsOf', false)
+            ->assertSee('Belum ada jurnal terverifikasi sampai')->assertSee('Jurnal pertama tercatat tanggal');
+        $this->actingAs($owner)->get(route('reports.balance-sheet', ['as_of' => '2026-12-05']))
+            ->assertOk()->assertViewHas('hasJournalUntilAsOf', true)->assertDontSee('Belum ada jurnal terverifikasi sampai');
+    }
 }

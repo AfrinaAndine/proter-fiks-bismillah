@@ -62,7 +62,7 @@ class VogileTaxTransactionTest extends TestCase
             ->assertViewHas('profitBeforeTax', 15000000.0)
             ->assertViewHas('totalIncomeTax', 3300000.0)
             ->assertViewHas('netProfit', 11700000.0)
-            ->assertSee('LABA (RUGI) BERSIH SETELAH PAJAK');
+            ->assertSee('Laba (Rugi) Setelah Pajak');
         $this->actingAs($owner)->get(route('reports.balance-sheet', ['as_of' => '2026-12-31']))
             ->assertOk()->assertViewHas('isBalanced', true);
         $this->actingAs($admin)->get(route('tax-transactions.index'))->assertOk()->assertSee('Rp 3.300.000,00')->assertDontSee('Utang PPh Badan');

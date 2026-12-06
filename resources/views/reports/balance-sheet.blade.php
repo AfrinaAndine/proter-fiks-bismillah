@@ -36,6 +36,19 @@
     </div>
 </form>
 
+{{-- Pemberitahuan jika belum ada jurnal sampai tanggal laporan --}}
+@if(! $hasJournalUntilAsOf)
+    <div class="notice error-notice">
+        Belum ada jurnal terverifikasi sampai {{ \Illuminate\Support\Carbon::parse($asOf)->translatedFormat('d F Y') }}, jadi semua saldo masih 0.
+        @if($firstJournalDate)
+            Jurnal pertama tercatat tanggal <strong>{{ \Illuminate\Support\Carbon::parse($firstJournalDate)->translatedFormat('d F Y') }}</strong>. Pilih tanggal itu atau sesudahnya, atau input transaksi dengan tanggal transaksi sebelum {{ \Illuminate\Support\Carbon::parse($asOf)->translatedFormat('d F Y') }}.
+        @else
+            Belum ada transaksi yang diverifikasi sama sekali.
+        @endif
+        Neraca memakai <strong>tanggal transaksi</strong>, dan transaksi baru masuk setelah diverifikasi.
+    </div>
+@endif
+
 {{-- Isi Laporan Posisi Keuangan --}}
 <section class="panel">
 
