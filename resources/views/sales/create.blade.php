@@ -14,7 +14,7 @@
 
     <div class="form-grid">
         <label>Tanggal Penjualan
-            <input type="date" name="transaction_date" value="{{ old('transaction_date', now()->toDateString()) }}" required>
+            <input type="date" lang="id" name="transaction_date" value="{{ old('transaction_date', now()->toDateString()) }}" required>
         </label>
 
         <label class="span-2">Pelanggan
@@ -36,7 +36,7 @@
         </label>
 
         <label id="sale-due-date-field" hidden>Jatuh Tempo
-            <input type="date" name="due_date" id="sale-due-date" value="{{ old('due_date') }}" min="{{ old('transaction_date', now()->toDateString()) }}">
+            <input type="date" lang="id" name="due_date" id="sale-due-date" value="{{ old('due_date') }}" min="{{ old('transaction_date', now()->toDateString()) }}">
             <small>Wajib diisi untuk penjualan kredit.</small>
             @error('due_date')<small class="error">{{ $message }}</small>@enderror
         </label>
@@ -73,7 +73,7 @@
                 </select>
             </label>
             <label>Jumlah
-                <input type="number" name="items[__INDEX__][quantity]" class="item-quantity" min="0.01" step="0.01" required>
+                <input type="number" name="items[__INDEX__][quantity]" class="item-quantity" min="1" step="1" required>
             </label>
             <label>Harga Jual Satuan (Rp)
                 <input type="number" name="items[__INDEX__][unit_price]" class="item-price" min="0" step="0.01" required>

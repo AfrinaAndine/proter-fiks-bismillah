@@ -12,7 +12,7 @@
 <body class="auth-page">
     <main class="auth-shell">
         <section class="auth-brand-panel">
-            <a class="auth-logo-card" href="{{ route('home') }}" aria-label="VOGILE Beranda"><img src="{{ asset('images/vogile-logo.jpg') }}" alt="VOGILE — Integrated Enterprise System"></a>
+            <a class="auth-logo-card" href="{{ route('home') }}" aria-label="VOGILE Beranda"><img src="{{ asset('images/vogile-logo-transparent-hd.png') }}" alt="VOGILE — Integrated Enterprise System"></a>
             <p class="auth-brand-kicker">INTEGRATED ENTERPRISE SYSTEM</p>
             <h1>Kelola aktivitas perusahaan dalam satu sistem.</h1>
             <p class="auth-brand-description">Akses transaksi, persediaan, dan informasi perusahaan sesuai tanggung jawab kerja Anda.</p>

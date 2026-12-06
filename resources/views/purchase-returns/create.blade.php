@@ -24,7 +24,7 @@
             </select>
         </label>
         <label>Tanggal Retur
-            <input type="date" name="transaction_date" value="{{ old('transaction_date', now()->toDateString()) }}" required>
+            <input type="date" lang="id" name="transaction_date" value="{{ old('transaction_date', now()->toDateString()) }}" required>
         </label>
         <label class="span-2">Alasan Retur
             <textarea name="reason" rows="2" required maxlength="1000">{{ old('reason') }}</textarea>
@@ -61,7 +61,7 @@
                 </select>
             </label>
             <label>Jumlah Retur
-                <input type="number" name="items[0][quantity]" class="return-quantity" min="0.01" step="0.01" required disabled>
+                <input type="number" name="items[0][quantity]" class="return-quantity" min="1" step="1" required disabled>
                 <small class="field-hint">Pilih barang untuk melihat batas jumlah.</small>
             </label>
             <div class="return-tax">
@@ -124,7 +124,7 @@
                 </select>
             </label>
             <label>Jumlah Retur
-                <input type="number" name="items[${index}][quantity]" class="return-quantity" min="0.01" step="0.01" required disabled>
+                <input type="number" name="items[${index}][quantity]" class="return-quantity" min="1" step="1" required disabled>
                 <small class="field-hint">Pilih barang untuk melihat batas jumlah.</small>
             </label>
             <div class="return-tax">

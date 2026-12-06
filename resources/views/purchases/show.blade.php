@@ -4,7 +4,7 @@
 <div class="toolbar">
     <div>
         <h1>{{ $purchase->invoice_number }}</h1>
-        <p>{{ $purchase->transaction_date->format('d M Y') }} · <span class="badge">{{ $purchase->status }}</span></p>
+        <p>{{ $purchase->transaction_date->format('d/m/Y') }} · <span class="badge">{{ $purchase->status }}</span></p>
     </div>
     <a class="button button-outline" href="{{ route('purchases.index') }}">Kembali</a>
 </div>
