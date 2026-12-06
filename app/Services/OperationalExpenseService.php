@@ -12,7 +12,6 @@ class OperationalExpenseService
 {
     public function __construct(
         private readonly CodeGeneratorService $codes,
-        private readonly JournalPostingService $journals,
     ) {}
 
     public function create(array $data, User $actor): OperationalExpense
@@ -37,17 +36,9 @@ class OperationalExpenseService
                 'description' => $data['description'] ?? null,
                 'transaction_date' => $data['transaction_date'],
                 'total' => $data['total'],
-                'status' => 'verified',
+                'status' => 'pending',
                 'created_by' => $actor->getKey(),
             ]);
-
-
-            $this->journals->postPairWithSelectedDebit(
-                (string) $expense->account_code, 'cash', 'operational_expense', $expense->getKey(),
-                $expense->transaction_date->toDateString(),
-                'Beban Operasional '.$expense->getKey().' - '.$expense->name,
-                (float) $expense->total,
-            );
 
             return $expense;
         });

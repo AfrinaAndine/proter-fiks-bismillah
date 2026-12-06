@@ -3,7 +3,7 @@
 <div class="toolbar">
     <div>
         <h1>Input Beban Operasional</h1>
-        <p>Pilih jenis beban. Setelah disimpan, transaksi langsung tercatat pada jurnal umum tanpa verifikasi.</p>
+        <p>Pilih jenis beban. Beban akan dicatat ke jurnal umum setelah diverifikasi Owner.</p>
     </div>
     <a href="{{ route('expenses.index') }}">Kembali</a>
 </div>
@@ -31,6 +31,6 @@
         @error('description')<small class="error">{{ $message }}</small>@enderror
     </label>
     <p class="muted">Akun debit diambil langsung dari Master COA yang dipilih. Akun kredit ditentukan oleh konfigurasi jurnal VOGILE.</p>
-    <button type="submit">Simpan Beban dan Catat Jurnal</button>
+    <button type="submit">Simpan Beban untuk Verifikasi</button>
 </form>
 @endsection

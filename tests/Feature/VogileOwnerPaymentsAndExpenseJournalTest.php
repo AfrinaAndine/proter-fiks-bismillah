@@ -25,20 +25,22 @@ class VogileOwnerPaymentsAndExpenseJournalTest extends TestCase
         $this->seed([VogileAccessSeeder::class, VogileCoaSeeder::class]);
     }
 
-    public function test_only_head_admin_inputs_and_reviews_payable_payments(): void
+    public function test_head_admin_inputs_and_owner_reviews_payable_payments(): void
     {
         $owner = $this->makeUser('Owner', 'owner-payable-input');
         $buyer = $this->makeUser('Admin Pembelian', 'buyer-no-payable-input');
         $headAdmin = $this->makeUser('Kepala Admin', 'head-admin-payable-input');
 
         $this->assertFalse($owner->can('payable-payments.manage'));
-        $this->assertFalse($owner->can('payable-payments.verify'));
+        $this->assertTrue($owner->can('payable-payments.verify'));
         $this->assertFalse($buyer->can('payable-payments.manage'));
         $this->assertTrue($headAdmin->can('payable-payments.manage'));
-        $this->assertTrue(Role::findByName('Kepala Admin', 'web')->hasPermissionTo('payable-payments.verify'));
+        $this->assertFalse($headAdmin->can('payable-payments.verify'));
+        $this->assertTrue(Role::findByName('Owner', 'web')->hasPermissionTo('payable-payments.verify'));
+        $this->assertFalse(Role::findByName('Kepala Admin', 'web')->hasPermissionTo('payable-payments.verify'));
         $this->assertFalse(Role::findByName('Admin Piutang', 'web')->hasPermissionTo('payable-payments.verify'));
-        $this->assertTrue(Role::findByName('Admin Piutang', 'web')->hasPermissionTo('receivable-payments.verify'));
-        $this->assertFalse(Role::findByName('Kepala Admin', 'web')->hasPermissionTo('receivable-payments.verify'));
+        $this->assertFalse(Role::findByName('Admin Piutang', 'web')->hasPermissionTo('receivable-payments.verify'));
+        $this->assertTrue(Role::findByName('Kepala Admin', 'web')->hasPermissionTo('receivable-payments.verify'));
 
         $supplier = Supplier::create(['supplier_code' => 'VD-00000000000000000091', 'name' => 'Supplier Pembayaran Owner']);
         Purchase::create([
@@ -68,9 +70,10 @@ class VogileOwnerPaymentsAndExpenseJournalTest extends TestCase
         $this->actingAs($owner)->get(route('payable-payments.index'))->assertForbidden();
     }
 
-    public function test_head_admin_can_submit_payable_payment_using_bank_and_verify_journal(): void
+    public function test_head_admin_can_submit_and_owner_can_verify_payable_payment_using_bank(): void
     {
         $headAdmin = $this->makeUser('Kepala Admin', 'head-admin-payable-bank');
+        $owner = $this->makeUser('Owner', 'owner-payable-bank');
         $supplier = Supplier::create([
             'supplier_code' => 'VD-00000000000000000092',
             'name' => 'Supplier Uji Pembayaran Bank',
@@ -102,7 +105,7 @@ class VogileOwnerPaymentsAndExpenseJournalTest extends TestCase
         $this->assertSame('bank', $payment->payment_method);
         $this->assertSame('pending', $payment->status);
 
-        $this->actingAs($headAdmin)
+        $this->actingAs($owner)
             ->get(route('payable-payments.show', $payment))
             ->assertOk()
             ->assertSee('Rincian Faktur Pembelian Asal')
@@ -110,7 +113,7 @@ class VogileOwnerPaymentsAndExpenseJournalTest extends TestCase
             ->assertSee('Setujui Pembayaran')
             ->assertSee('Alasan Penolakan');
 
-        $this->actingAs($headAdmin)
+        $this->actingAs($owner)
             ->post(route('payable-payments.verify', $payment))
             ->assertRedirect();
 
@@ -128,6 +131,7 @@ class VogileOwnerPaymentsAndExpenseJournalTest extends TestCase
     public function test_expense_type_automatically_selects_coa_and_posts_balanced_journal(): void
     {
         $cashier = $this->makeUser('Kasir', 'cashier-expense-journal');
+        $owner = $this->makeUser('Owner', 'owner-expense-journal');
 
         $this->actingAs($cashier)->get(route('expenses.create'))
             ->assertOk()
@@ -149,9 +153,15 @@ class VogileOwnerPaymentsAndExpenseJournalTest extends TestCase
         $this->assertSame('6103', $expense->account_code);
         $this->assertSame('Beban Listrik dan Air', $expense->name);
         $this->assertSame('Pembayaran listrik kantor', $expense->description);
-        $this->assertSame('verified', $expense->status);
+        $this->assertSame('pending', $expense->status);
+        $this->assertDatabaseMissing('journal_entries', ['source_type' => 'operational_expense', 'source_id' => $expense->getKey()]);
+        $this->actingAs($owner)->post(route('expenses.verify', $expense))->assertRedirect(route('expenses.index'));
+        $this->assertDatabaseHas('operational_expenses', [
+            'id' => $expense->getKey(),
+            'status' => 'verified',
+            'reviewed_by' => $owner->getKey(),
+        ]);
         $this->assertDatabaseHas('journal_entries', ['source_type' => 'operational_expense', 'source_id' => $expense->getKey()]);
-        $this->assertNull(app('router')->getRoutes()->getByName('expenses.verify'));
 
         $entries = \App\Models\JournalEntry::query()
             ->where('source_type', 'operational_expense')
