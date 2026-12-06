@@ -718,7 +718,12 @@ class ReportController extends Controller
         $inventoryDifference = round($fifoInventoryValue - $inventoryControlBalance, 2);
         $inventoryReconciled = $inventoryAccount !== null && abs($inventoryDifference) < 0.01;
 
-        return view('reports.balance-sheet', compact(
+        // Neraca hanya berisi jurnal sampai tanggal laporan. Jika kosong, beri tahu
+        // tanggal jurnal pertama supaya pengguna tahu harus memilih tanggal berapa.
+        $hasJournalUntilAsOf = JournalEntry::query()->whereDate('entry_date', '<=', $asOf)->exists();
+        $firstJournalDate = $hasJournalUntilAsOf ? null : JournalEntry::query()->min('entry_date');
+
+        return view('reports.balance-sheet', compact('hasJournalUntilAsOf', 'firstJournalDate',
             'filters', 'asOf', 'assets', 'contraAssets', 'liabilities', 'equity', 'contraEquity',
             'totalAssetsBeforeContra', 'totalContraAssets', 'totalAssets', 'totalLiabilities',
             'totalEquityBeforeContra', 'totalContraEquity', 'totalEquityBeforeCurrentProfit',
