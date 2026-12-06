@@ -1,6 +1,28 @@
+
 @extends('layouts.app', ['title' => 'Laporan Penjualan'])
 
 @section('content')
+
+<style>
+    /* Semua nama kolom rata tengah */
+    #sales-report table thead th {
+        text-align: center !important;
+        vertical-align: middle !important;
+    }
+
+    /* Data tanggal rata tengah */
+    #sales-report table tbody td:nth-child(2) {
+        text-align: center !important;
+        vertical-align: middle !important;
+    }
+
+    /* Data jenis (Tunai/Kredit) rata tengah */
+    #sales-report table tbody td:nth-child(4) {
+        text-align: center !important;
+        vertical-align: middle !important;
+    }
+</style>
+
 <div class="toolbar">
     <div>
         <h1>Laporan Penjualan</h1>
@@ -21,7 +43,9 @@
         <select name="customer_id">
             <option value="">Semua Pelanggan</option>
             @foreach($customers as $customer)
-                <option value="{{ $customer->id }}" @selected(($filters['customer_id'] ?? '') === $customer->id)>{{ $customer->name }}</option>
+                <option value="{{ $customer->id }}" @selected(($filters['customer_id'] ?? '') === $customer->id)>
+                    {{ $customer->name }}
+                </option>
             @endforeach
         </select>
     </label>
@@ -32,8 +56,11 @@
     </div>
 </form>
 
-<section class="panel">
-    <h2>Total penjualan terverifikasi: Rp {{ number_format((float) $total, 2, ',', '.') }}</h2>
+<section class="panel" id="sales-report">
+    <h2>
+        Total penjualan terverifikasi:
+        Rp {{ number_format((float) $total, 2, ',', '.') }}
+    </h2>
 
     <table>
         <thead>
@@ -51,15 +78,28 @@
             @forelse($sales as $sale)
                 <tr>
                     <td>{{ $sale->id }}</td>
-                    <td>{{ $sale->transaction_date->format('d/m/Y') }}</td>
+
+                    <td>
+                        {{ $sale->transaction_date->format('d/m/Y') }}
+                    </td>
+
                     <td>{{ $sale->customer->name }}</td>
-                    <td>{{ $sale->payment_type === 'credit' ? 'Kredit' : 'Tunai' }}</td>
-                    <td>Rp {{ number_format((float) $sale->total, 2, ',', '.') }}</td>
+
+                    <td>
+                        {{ $sale->payment_type === 'credit' ? 'Kredit' : 'Tunai' }}
+                    </td>
+
+                    <td>
+                        Rp {{ number_format((float) $sale->total, 2, ',', '.') }}
+                    </td>
+
                     <td>{{ $sale->creator?->name ?? '—' }}</td>
                 </tr>
             @empty
                 <tr>
-                    <td colspan="6">Tidak ada penjualan terverifikasi pada periode ini.</td>
+                    <td colspan="6">
+                        Tidak ada penjualan terverifikasi pada periode ini.
+                    </td>
                 </tr>
             @endforelse
         </tbody>
@@ -67,4 +107,5 @@
 
     {{ $sales->links() }}
 </section>
+
 @endsection

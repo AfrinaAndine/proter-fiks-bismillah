@@ -2,11 +2,67 @@
 @extends('layouts.app', ['title' => 'Retur Penjualan'])
 
 @section('content')
+
+<style>
+    /* Semua nama kolom rata tengah */
+    .sale-return-table thead th {
+        text-align: center !important;
+        vertical-align: middle;
+    }
+
+    /* Data tanggal rata tengah */
+    .sale-return-table tbody td:nth-child(4) {
+        text-align: center !important;
+        vertical-align: middle;
+    }
+
+    /* Data status rata tengah */
+    .sale-return-table tbody td:nth-child(8) {
+        text-align: center !important;
+        vertical-align: middle;
+    }
+
+    /* Kolom aksi rata tengah */
+    .sale-return-table tbody td:nth-child(9) {
+        text-align: center !important;
+        vertical-align: middle;
+    }
+
+    /* Tombol Lihat / Cetak Form */
+    .sale-return-table .return-action-button {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        white-space: nowrap !important;
+        word-break: normal !important;
+        overflow-wrap: normal !important;
+        background: #ffffff !important;
+        color: #168b8b !important;
+        border: 1px solid #168b8b !important;
+        border-radius: 8px;
+        min-width: 150px;
+        padding: 10px 14px;
+        text-align: center;
+        text-decoration: none;
+        font-weight: 600;
+        line-height: 1.3;
+        box-shadow: none !important;
+    }
+
+    /* Efek hover tombol */
+    .sale-return-table .return-action-button:hover {
+        background: #eaf7f7 !important;
+        color: #117575 !important;
+        border-color: #117575 !important;
+    }
+</style>
+
 <div class="toolbar">
     <div>
         <h1>Retur Penjualan</h1>
         <p>Retur penjualan langsung memperbarui stok FIFO dan jurnal umum setelah disimpan.</p>
     </div>
+
     @can('sale-returns.manage')
         <a class="button" href="{{ route('sale-returns.create') }}">Input Retur</a>
     @endcan
@@ -14,7 +70,9 @@
 
 <section class="panel sale-return-panel">
     <div class="table-responsive sale-return-table-wrap">
+
         <table class="sale-return-table">
+
             <colgroup>
                 <col style="width: 165px;">
                 <col style="width: 190px;">
@@ -78,10 +136,10 @@
                         </td>
 
                         <td>
-                            <a class="button button-outline return-action-button"
-                               href="{{ route('sale-returns.show', $return) }}">
-                                Lihat / Cetak Form
-                            </a>
+                            <a
+                                class="button button-outline return-action-button"
+                                href="{{ route('sale-returns.show', $return) }}"
+                            >Lihat / Cetak Form</a>
                         </td>
                     </tr>
                 @empty
@@ -92,9 +150,11 @@
                     </tr>
                 @endforelse
             </tbody>
+
         </table>
     </div>
 
     {{ $returns->links() }}
 </section>
+
 @endsection
