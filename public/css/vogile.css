@@ -1349,20 +1349,6 @@ button:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
     .anomaly-cards { grid-template-columns: 1fr; }
 }
 
-<<<<<<< HEAD
-/* Laporan Laba Rugi & Neraca: format dua kolom (rincian/jumlah) dan cetak A4. */
-.financial-report-toolbar { align-items: center; }
-.income-statement-table td:nth-child(n+2), .balance-sheet-table td:nth-child(n+2),
-.income-statement-table .report-total-row th:nth-child(n+2), .balance-sheet-table .report-total-row th:nth-child(n+2) { text-align: right; white-space: nowrap; }
-.income-statement-table .report-indent, .balance-sheet-table .report-indent { padding-left: 26px !important; text-align: left !important; }
-.balance-sheet-table .report-group-row th { padding: 8px 10px; color: var(--navy); background: #fff; text-align: left; font-weight: 700; }
-.income-statement-table .report-grand-row th, .balance-sheet-table .report-grand-row th { background: #e3edf5; border-top: 2px solid var(--navy); border-bottom: 3px double var(--navy); }
-@media print {
-    .financial-report-toolbar, .financial-report-filter { display: none !important; }
-    .financial-report-sheet { border: 0 !important; box-shadow: none !important; padding: 0 !important; }
-    .income-statement-table, .balance-sheet-table { min-width: 0 !important; width: 100% !important; }
-    .income-statement-table td, .income-statement-table th, .balance-sheet-table td, .balance-sheet-table th { font-size: 9.5pt !important; padding: 4px 6px !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-=======
 
 /* Kartu Stok FIFO — tipografi Inter, angka ringkas, dan garis tabel konsisten. */
 .fifo-report-panel, .fifo-report-panel * {
@@ -3547,5 +3533,4 @@ table.payable-payment-table tbody td {
 
 .role-select-shell > .auth-back:hover {
     color: #168C8C;
->>>>>>> eac70b18a09f56a3fe8d2df38592a8de8cc85083
 }
