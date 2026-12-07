@@ -1,6 +1,23 @@
+
 @extends('layouts.app', ['title' => 'Laporan Pembelian'])
 
 @section('content')
+
+<style>
+    /* Header seluruh kolom rata tengah */
+    #purchases-report table thead th {
+        text-align: center !important;
+        vertical-align: middle;
+    }
+
+    /* Data tanggal dan jenis rata tengah */
+    #purchases-report table tbody td:nth-child(2),
+    #purchases-report table tbody td:nth-child(3) {
+        text-align: center !important;
+        vertical-align: middle;
+    }
+</style>
+
 <div class="toolbar">
     <div>
         <h1>Laporan Pembelian</h1>
@@ -21,7 +38,9 @@
         <select name="supplier_code">
             <option value="">Semua Supplier</option>
             @foreach($suppliers as $supplier)
-                <option value="{{ $supplier->supplier_code }}" @selected(($filters['supplier_code'] ?? '') === $supplier->supplier_code)>{{ $supplier->name }}</option>
+                <option value="{{ $supplier->supplier_code }}" @selected(($filters['supplier_code'] ?? '') === $supplier->supplier_code)>
+                    {{ $supplier->name }}
+                </option>
             @endforeach
         </select>
     </label>
@@ -32,7 +51,7 @@
     </div>
 </form>
 
-<section class="panel">
+<section class="panel" id="purchases-report">
     <h2>Total pembelian terverifikasi: Rp {{ number_format((float) $total, 2, ',', '.') }}</h2>
 
     <table>
@@ -65,4 +84,5 @@
 
     {{ $purchases->links() }}
 </section>
+
 @endsection

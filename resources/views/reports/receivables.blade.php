@@ -1,16 +1,42 @@
+
 @extends('layouts.app', ['title' => 'Informasi Piutang'])
 
 @section('content')
 
+<style>
+    /* =====================================
+       HEADER TABEL RATA TENGAH
+    ===================================== */
+    #receivables-report table thead th {
+        text-align: center !important;
+        vertical-align: middle !important;
+    }
+
+    /* =====================================
+       DATA TANGGAL RATA TENGAH
+    ===================================== */
+    #receivables-report table tbody td:nth-child(3) {
+        text-align: center !important;
+        vertical-align: middle !important;
+    }
+</style>
+
 <div class="toolbar">
     <div>
         <h1>Informasi Piutang</h1>
-        <p>Saldo dihitung dari penjualan kredit terverifikasi, pembayaran piutang terverifikasi, dan retur penjualan terverifikasi.</p>
+        <p>
+            Saldo dihitung dari penjualan kredit terverifikasi,
+            pembayaran piutang terverifikasi, dan retur penjualan terverifikasi.
+        </p>
     </div>
 </div>
 
-{{-- Filter Tanggal --}}
-<form class="panel filter-form journal-filter" method="GET" action="{{ route('reports.receivables') }}">
+{{-- FILTER TANGGAL DAN PELANGGAN --}}
+<form
+    class="panel filter-form journal-filter"
+    method="GET"
+    action="{{ route('reports.receivables') }}"
+>
     <label>
         Dari tanggal
         <input
@@ -31,11 +57,18 @@
         >
     </label>
 
-    <label>Pelanggan
+    <label>
+        Pelanggan
         <select name="customer_id">
             <option value="">Semua Pelanggan</option>
+
             @foreach($customers as $customer)
-                <option value="{{ $customer->id }}" @selected(($filters['customer_id'] ?? '') === $customer->id)>{{ $customer->name }}</option>
+                <option
+                    value="{{ $customer->id }}"
+                    @selected(($filters['customer_id'] ?? '') === $customer->id)
+                >
+                    {{ $customer->name }}
+                </option>
             @endforeach
         </select>
     </label>
@@ -43,14 +76,18 @@
     <div class="filter-actions">
         <button type="submit">Tampilkan</button>
 
-        <a class="button button-outline" href="{{ route('reports.receivables') }}">
+        <a
+            class="button button-outline"
+            href="{{ route('reports.receivables') }}"
+        >
             Reset
         </a>
     </div>
 </form>
 
-{{-- Tabel Informasi Piutang --}}
-<section class="panel">
+{{-- TABEL INFORMASI PIUTANG --}}
+<section class="panel" id="receivables-report">
+
     <table>
         <thead>
             <tr>
@@ -67,9 +104,13 @@
         <tbody>
             @forelse($sales as $sale)
                 <tr>
-                    <td>{{ $sale->id }}</td>
+                    <td>
+                        {{ $sale->id }}
+                    </td>
 
-                    <td>{{ $sale->customer->name }}</td>
+                    <td>
+                        {{ $sale->customer?->name ?? '—' }}
+                    </td>
 
                     <td>
                         {{ $sale->transaction_date->format('d/m/Y') }}
@@ -102,6 +143,7 @@
             @endforelse
         </tbody>
     </table>
+
 </section>
 
 @endsection

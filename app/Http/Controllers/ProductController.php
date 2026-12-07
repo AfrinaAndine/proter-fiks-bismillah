@@ -15,7 +15,8 @@ use Illuminate\View\View;
 class ProductController extends Controller
 {
     /**
-     * Menampilkan daftar barang dan filter kategori.
+     * Menampilkan daftar barang dengan filter kategori
+     * dan dropdown kode barang.
      */
     public function index(Request $request): View
     {
@@ -26,10 +27,16 @@ class ProductController extends Controller
             'Oreka',
         ];
 
-        // Mengambil kategori yang dipilih pengguna
-        $selectedCategory = $request->query('category', '');
+        // Mengambil seluruh kode barang yang terdaftar
+        $productCodes = Product::query()
+            ->orderBy('code')
+            ->pluck('code');
 
-        // Query data barang
+        // Mengambil filter dari pengguna
+        $selectedCategory = $request->query('category', '');
+        $selectedCode = $request->query('code', '');
+
+        // Query dasar data barang
         $query = Product::query()
             ->with('tax');
 
@@ -38,6 +45,15 @@ class ProductController extends Controller
             $query->where('category', $selectedCategory);
         } else {
             $selectedCategory = '';
+        }
+
+        // Filter berdasarkan kode barang
+        if ($selectedCode !== '') {
+            if ($productCodes->contains($selectedCode)) {
+                $query->where('code', $selectedCode);
+            } else {
+                $selectedCode = '';
+            }
         }
 
         // Mengurutkan dan menampilkan data barang
@@ -49,10 +65,15 @@ class ProductController extends Controller
         return view('products.index', compact(
             'products',
             'categories',
-            'selectedCategory'
+            'productCodes',
+            'selectedCategory',
+            'selectedCode'
         ));
     }
 
+    /**
+     * Menampilkan form tambah barang.
+     */
     public function create(): View
     {
         $defaultTax = Tax::query()
@@ -74,10 +95,23 @@ class ProductController extends Controller
         ]);
     }
 
-    public function store(StoreProductRequest $request, CodeGeneratorService $codes): RedirectResponse
-    {
-        $data = $this->resolveTaxAttributes($request->validated());
-        $openingQuantity = round((float) $data['opening_stock_quantity'], 2);
+    /**
+     * Menyimpan barang baru.
+     */
+    public function store(
+        StoreProductRequest $request,
+        CodeGeneratorService $codes
+    ): RedirectResponse {
+
+        $data = $this->resolveTaxAttributes(
+            $request->validated()
+        );
+
+        $openingQuantity = round(
+            (float) $data['opening_stock_quantity'],
+            2
+        );
+
         $openingDate = $data['opening_stock_date'] ?? null;
 
         $openingUnitCost = isset($data['opening_unit_cost'])
@@ -111,6 +145,7 @@ class ProductController extends Controller
                     : null,
             ]);
 
+            // Mencatat saldo awal sebagai layer FIFO
             if ($openingQuantity > 0) {
                 InventoryLayer::create([
                     'product_code' => $product->code,
@@ -132,6 +167,9 @@ class ProductController extends Controller
             );
     }
 
+    /**
+     * Menampilkan form edit barang.
+     */
     public function edit(Product $product): View
     {
         $product->load('tax');
@@ -155,22 +193,35 @@ class ProductController extends Controller
         ));
     }
 
+    /**
+     * Memperbarui data barang.
+     */
     public function update(
         StoreProductRequest $request,
         Product $product
     ): RedirectResponse {
 
-        // FormRequest update tidak memvalidasi saldo stok maupun data saldo awal.
-        // Tarif PPN barang boleh diubah; baris transaksi lama menyimpan tarif pajaknya sendiri.
-        $data = $this->resolveTaxAttributes($request->validated());
+        // Saldo stok dan data saldo awal tidak diubah melalui master barang.
+        // Tarif PPN boleh diperbarui tanpa mengubah transaksi lama.
+        $data = $this->resolveTaxAttributes(
+            $request->validated()
+        );
+
         $product->update($data);
 
-        return redirect()->route('products.index')->with('status', 'Data barang berhasil diperbarui. Saldo stok tetap dikelola melalui transaksi.');
+        return redirect()
+            ->route('products.index')
+            ->with(
+                'status',
+                'Data barang berhasil diperbarui. Saldo stok tetap dikelola melalui transaksi.'
+            );
     }
 
     /**
-     * Pilihan "Non-PPN / Tanpa Pajak" pada form dikirim sebagai tax_id kosong.
-     * Snapshot tarif lama harus ikut direset agar barang benar-benar menjadi 0%.
+     * Mengatur atribut pajak barang.
+     *
+     * Jika tax_id kosong, barang menggunakan Non-PPN
+     * dengan tarif pajak 0%.
      */
     private function resolveTaxAttributes(array $data): array
     {

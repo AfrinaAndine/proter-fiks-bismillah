@@ -5,22 +5,36 @@
 
 <style>
     /* ========================================
+       FORM FILTER MASTER BARANG
+    ======================================== */
+    .products-filter {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        align-items: end;
+    }
+
+    .products-filter .filter-actions {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    /* ========================================
        TABEL MASTER BARANG
     ======================================== */
-
     .products-table {
         width: 100%;
         border-collapse: collapse;
     }
 
-    /* Semua judul kolom rata tengah */
     .products-table thead th {
         text-align: center !important;
         vertical-align: middle !important;
         white-space: nowrap;
     }
 
-    /* Perataan isi tabel */
     .products-table tbody td {
         vertical-align: middle !important;
     }
@@ -56,6 +70,17 @@
         vertical-align: middle !important;
         white-space: nowrap;
     }
+
+    /* Tampilan layar kecil */
+    @media (max-width: 768px) {
+        .products-filter {
+            grid-template-columns: 1fr;
+        }
+
+        .products-filter .filter-actions {
+            grid-column: 1;
+        }
+    }
 </style>
 
 {{-- HEADER --}}
@@ -74,6 +99,56 @@
         </a>
     @endcan
 </div>
+
+{{-- FILTER KATEGORI DAN KODE BARANG --}}
+<form
+    class="panel products-filter"
+    method="GET"
+    action="{{ route('products.index') }}"
+>
+    <label>
+        Kategori Barang
+        <select name="category">
+            <option value="">Semua Kategori</option>
+
+            @foreach($categories as $category)
+                <option
+                    value="{{ $category }}"
+                    @selected(($selectedCategory ?? '') === $category)
+                >
+                    {{ $category }}
+                </option>
+            @endforeach
+        </select>
+    </label>
+
+    <label>
+        Kode Barang
+        <select name="code">
+            <option value="">Semua Kode Barang</option>
+
+            @foreach($productCodes as $code)
+                <option
+                    value="{{ $code }}"
+                    @selected(($selectedCode ?? '') === $code)
+                >
+                    {{ $code }}
+                </option>
+            @endforeach
+        </select>
+    </label>
+
+    <div class="filter-actions">
+        <button type="submit">Tampilkan</button>
+
+        <a
+            class="button button-outline"
+            href="{{ route('products.index') }}"
+        >
+            Reset
+        </a>
+    </div>
+</form>
 
 {{-- TABEL MASTER BARANG --}}
 <section class="panel">
@@ -99,20 +174,13 @@
             </thead>
 
             <tbody>
-
                 @forelse($products as $product)
-
                     <tr>
-
                         {{-- Kode Barang --}}
-                        <td>
-                            {{ $product->code }}
-                        </td>
+                        <td>{{ $product->code }}</td>
 
                         {{-- Nama Barang --}}
-                        <td>
-                            {{ $product->name }}
-                        </td>
+                        <td>{{ $product->name }}</td>
 
                         {{-- Kategori --}}
                         <td>
@@ -122,9 +190,7 @@
                         </td>
 
                         {{-- Satuan --}}
-                        <td>
-                            {{ $product->unit ?? '—' }}
-                        </td>
+                        <td>{{ $product->unit ?? '—' }}</td>
 
                         {{-- Stok Tanpa Desimal --}}
                         <td>
@@ -153,19 +219,14 @@
                                 </a>
                             </td>
                         @endcan
-
                     </tr>
-
                 @empty
-
                     <tr>
                         <td colspan="{{ auth()->user()->can('products.manage') ? 8 : 7 }}">
-                            Belum ada data barang.
+                            Tidak ada barang yang sesuai dengan filter.
                         </td>
                     </tr>
-
                 @endforelse
-
             </tbody>
 
         </table>
