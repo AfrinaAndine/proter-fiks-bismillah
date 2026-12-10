@@ -211,7 +211,7 @@ class VogileOpeningStockTest extends TestCase
             ->get(route('reports.stock-card', ['product_code' => $product->code]))
             ->assertOk()
             ->assertSee('Saldo Awal')
-            ->assertSee('Saldo Awal Master Barang');
+            ->assertSee('Saldo Awal Master Data Barang');
     }
 
 

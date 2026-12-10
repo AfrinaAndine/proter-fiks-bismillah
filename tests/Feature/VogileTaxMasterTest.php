@@ -152,6 +152,38 @@ class VogileTaxMasterTest extends TestCase
         ])->assertSessionHasErrors('category');
     }
 
+    public function test_product_non_ppn_selection_resets_legacy_tax_rate_to_zero(): void
+    {
+        $admin = $this->makeUser('Admin Pembelian', 'tax.product-zero');
+        $tax = Tax::query()->where('code', 'PPN-11')->firstOrFail();
+
+        $this->actingAs($admin)->post(route('products.store'), [
+            'name' => 'Barang Biskuit Uji', 'category' => 'Food', 'unit' => 'PCS', 'unit_price' => 1000,
+            'opening_stock_quantity' => 0, 'tax_id' => $tax->id,
+        ])->assertRedirect(route('products.index'));
+
+        $product = Product::query()->where('name', 'Barang Biskuit Uji')->firstOrFail();
+        $this->assertSame('11.00', $product->tax_rate);
+
+        $this->actingAs($admin)->put(route('products.update', $product), [
+            'name' => $product->name, 'category' => 'Food', 'unit' => 'PCS', 'unit_price' => 1000, 'tax_id' => '',
+        ])->assertRedirect(route('products.index'));
+
+        $product->refresh();
+        $this->assertNull($product->tax_id);
+        $this->assertSame('0.00', $product->tax_rate);
+        $this->assertFalse($product->is_taxable);
+
+        // Data lama dapat memiliki tax_id kosong tetapi tarif 11% tersisa.
+        $product->update(['tax_rate' => 11, 'is_taxable' => true]);
+        $this->actingAs($admin)->put(route('products.update', $product), [
+            'name' => $product->name, 'category' => 'Food', 'unit' => 'PCS', 'unit_price' => 1000, 'tax_id' => '',
+        ])->assertRedirect(route('products.index'));
+
+        $this->assertSame('0.00', $product->fresh()->tax_rate);
+        $this->actingAs($admin)->get(route('products.index'))->assertSee('Non-PPN 0%');
+    }
+
     public function test_mixed_tax_purchase_and_return_preserve_tax_ids_and_balanced_journals(): void
     {
         $buyer = $this->makeUser('Admin Pembelian', 'tax.mixed');

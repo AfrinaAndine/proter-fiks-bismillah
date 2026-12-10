@@ -16,6 +16,7 @@ class CodeGeneratorService
         'payable_payment' => 'PH-',
         'receivable_payment' => 'PP-',
         'operational_expense' => 'BO-',
+        'tax_transaction' => 'TP-',
         'customer' => 'PL-',
         'supplier' => 'VD-',
         'product' => 'BR-',

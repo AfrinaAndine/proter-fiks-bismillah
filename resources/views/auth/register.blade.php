@@ -7,14 +7,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/vogile.css') }}?v=20261122-logo-rectangular">
+    <link rel="stylesheet" href="{{ asset('css/vogile.css') }}?v=20261204-ui-refresh-3">
 </head>
 <body class="auth-page">
     <main class="register-shell">
         <a class="auth-back" href="{{ route('home') }}">← Kembali ke beranda</a>
         <form class="register-card" method="post" action="{{ route('register.store') }}">
             @csrf
-            <a class="auth-logo-card auth-logo-card-compact" href="{{ route('home') }}" aria-label="VOGILE Beranda"><img src="{{ asset('images/vogile-logo.jpg') }}" alt="VOGILE — Integrated Enterprise System"></a>
+            <a class="auth-logo-card auth-logo-card-compact" href="{{ route('home') }}" aria-label="VOGILE Beranda"><img src="{{ asset('images/vogile-logo.png') }}" alt="VOGILE — Integrated Enterprise System"></a>
             <p class="eyebrow">AKUN KARYAWAN</p>
             <h1>Registrasi VOGILE</h1>
             <p class="form-description">Gunakan kode karyawan dan email perusahaan yang telah didaftarkan Owner.</p>

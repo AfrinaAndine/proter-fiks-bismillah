@@ -28,10 +28,10 @@
 
 <form class="panel filter-form journal-filter" method="get">
     <label>Dari tanggal
-        <input type="date" name="from" value="{{ $filters['from'] ?? '' }}">
+        <input type="date" lang="id" name="from" value="{{ $filters['from'] ?? '' }}">
     </label>
     <label>Sampai tanggal
-        <input type="date" name="to" value="{{ $filters['to'] ?? '' }}">
+        <input type="date" lang="id" name="to" value="{{ $filters['to'] ?? '' }}">
     </label>
     <div class="filter-actions">
         <button type="submit">Tampilkan</button>
@@ -47,9 +47,9 @@
         <p>
             Periode:
             @if(!empty($filters['from']) || !empty($filters['to']))
-                {{ !empty($filters['from']) ? \Illuminate\Support\Carbon::parse($filters['from'])->format('d M Y') : 'Awal' }}
+                {{ !empty($filters['from']) ? \Illuminate\Support\Carbon::parse($filters['from'])->format('d/m/Y') : 'Awal' }}
                 s.d.
-                {{ !empty($filters['to']) ? \Illuminate\Support\Carbon::parse($filters['to'])->format('d M Y') : 'Sekarang' }}
+                {{ !empty($filters['to']) ? \Illuminate\Support\Carbon::parse($filters['to'])->format('d/m/Y') : 'Sekarang' }}
             @else
                 Seluruh Periode
             @endif
@@ -92,6 +92,7 @@
                     'payable_payment' => 'Pembayaran Utang',
                     'receivable_payment' => 'Pembayaran Piutang',
                     'operational_expense' => 'Beban Operasional',
+                    'tax_transaction' => 'Transaksi Pajak',
                 ])
                 @forelse($entries as $entry)
                     @php($currentSource = in_array($entry->source_type, ['sale_revenue', 'sale_hpp'], true)

@@ -14,7 +14,7 @@
 
     <div class="form-grid">
         <label>Tanggal Penjualan
-            <input type="date" name="transaction_date" value="{{ old('transaction_date', now()->toDateString()) }}" max="{{ now()->toDateString() }}" required>
+            <input type="date" lang="id" name="transaction_date" value="{{ old('transaction_date', now()->toDateString()) }}" max="{{ now()->toDateString() }}" required>
         </label>
 
         <label class="span-2">Pelanggan
@@ -36,7 +36,7 @@
         </label>
 
         <label id="sale-due-date-field" hidden>Jatuh Tempo
-            <input type="date" name="due_date" id="sale-due-date" value="{{ old('due_date') }}" min="{{ old('transaction_date', now()->toDateString()) }}">
+            <input type="date" lang="id" name="due_date" id="sale-due-date" value="{{ old('due_date') }}" min="{{ old('transaction_date', now()->toDateString()) }}">
             <small>Wajib diisi untuk penjualan kredit.</small>
         </label>
 

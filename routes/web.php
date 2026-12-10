@@ -19,6 +19,7 @@ use App\Http\Controllers\SaleController;
 use App\Http\Controllers\SaleReturnController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\TaxController;
+use App\Http\Controllers\TaxTransactionController;
 use App\Http\Controllers\VerificationController;
 use Illuminate\Support\Facades\Route;
 
@@ -136,6 +137,18 @@ Route::middleware(['auth', 'employee.active'])->group(function () {
         ->middleware('permission:expenses.manage')->name('expenses.store');
     Route::post('/expenses/{expense}/verify', [VerificationController::class, 'expense'])
         ->middleware('permission:expenses.verify')->name('expenses.verify');
+
+    // Transaksi Pajak: Kepala Admin menginput, Owner memverifikasi dan jurnal terbentuk.
+    Route::get('/tax-transactions', [TaxTransactionController::class, 'index'])
+        ->middleware('permission:tax-transactions.manage|tax-transactions.verify')->name('tax-transactions.index');
+    Route::get('/tax-transactions/create', [TaxTransactionController::class, 'create'])
+        ->middleware('permission:tax-transactions.manage')->name('tax-transactions.create');
+    Route::post('/tax-transactions', [TaxTransactionController::class, 'store'])
+        ->middleware('permission:tax-transactions.manage')->name('tax-transactions.store');
+    Route::post('/tax-transactions/{taxTransaction}/verify', [TaxTransactionController::class, 'verify'])
+        ->middleware('permission:tax-transactions.verify')->name('tax-transactions.verify');
+    Route::post('/tax-transactions/{taxTransaction}/reject', [TaxTransactionController::class, 'reject'])
+        ->middleware('permission:tax-transactions.verify')->name('tax-transactions.reject');
 
     // Pemindaian bukti transaksi dengan OCR AI. Hanya role yang memiliki
     // permission ini (Admin Pembelian, Kasir) yang dapat memanggil endpoint.

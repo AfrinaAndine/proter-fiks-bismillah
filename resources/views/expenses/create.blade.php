@@ -19,7 +19,7 @@
         @error('expense_type')<small class="error">{{ $message }}</small>@enderror
     </label>
     <label>Tanggal
-        <input type="date" name="transaction_date" value="{{ old('transaction_date', now()->toDateString()) }}" max="{{ now()->toDateString() }}" required>
+        <input type="date" lang="id" name="transaction_date" value="{{ old('transaction_date', now()->toDateString()) }}" max="{{ now()->toDateString() }}" required>
     </label>
     <label>Total Beban
         <input type="number" name="total" min="0.01" step="0.01" value="{{ old('total') }}" required>

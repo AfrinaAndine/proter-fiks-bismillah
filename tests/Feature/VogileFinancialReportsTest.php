@@ -44,8 +44,8 @@ class VogileFinancialReportsTest extends TestCase
             ->assertViewHas('periodDebit', 25000.0)
             ->assertViewHas('periodCredit', 10000.0)
             ->assertViewHas('closingBalance', 115000.0)
-            ->assertSee('<td>Penjualan</td>', false)
-            ->assertSee('<td>4101</td>', false);
+            ->assertSeeText('Penjualan')
+            ->assertSeeText('4101');
         $this->assertCount(2, $response->viewData('entries'));
         $this->assertSame(115000.0, $response->viewData('entries')->last()['running_balance']);
     }
@@ -202,6 +202,32 @@ class VogileFinancialReportsTest extends TestCase
         }
     }
 
+    public function test_financial_report_pages_show_subtotals_contra_accounts_and_print_button(): void
+    {
+        $owner = $this->makeOwner('owner-report-layout');
+        $this->journal('1101', '2026-01-02', 1000000, 0, 'Kas awal', 'TX-SA');
+        $this->journal('1201', '2026-01-02', 600000, 0, 'Peralatan', 'TX-SA');
+        $this->journal('1202', '2026-01-02', 0, 100000, 'Akumulasi penyusutan', 'TX-SA');
+        $this->journal('2101', '2026-01-02', 0, 300000, 'Utang usaha', 'TX-SA');
+        $this->journal('3101', '2026-01-02', 0, 1200000, 'Modal', 'TX-SA');
+        $this->journal('1101', '2026-02-01', 400000, 0, 'Penjualan', 'TX-PJ');
+        $this->journal('4101', '2026-02-01', 0, 400000, 'Penjualan', 'TX-PJ');
+        $this->journal('6101', '2026-02-02', 100000, 0, 'Beban gaji', 'TX-GJ');
+        $this->journal('1101', '2026-02-02', 0, 100000, 'Beban gaji', 'TX-GJ');
+
+        $this->actingAs($owner)->get(route('reports.balance-sheet', ['as_of' => '2026-02-28']))
+            ->assertOk()
+            ->assertViewHas('isBalanced', true)
+            ->assertSeeInOrder(['Aset Lancar', 'Total Aset Lancar', '1.300.000,00', 'Aset Tidak Lancar', '(100.000,00)', 'Total Aset Tidak Lancar', '500.000,00', 'TOTAL ASET', '1.800.000,00'])
+            ->assertSeeInOrder(['TOTAL LIABILITAS', '300.000,00', 'Laba (Rugi) Tahun Berjalan', '300.000,00', 'TOTAL EKUITAS', '1.500.000,00', 'TOTAL LIABILITAS DAN EKUITAS', '1.800.000,00'])
+            ->assertSee('Cetak / Simpan PDF');
+
+        $this->actingAs($owner)->get(route('reports.income-statement', ['from' => '2026-01-01', 'to' => '2026-12-31']))
+            ->assertOk()
+            ->assertSeeInOrder(['Penjualan Bersih', '400.000,00', 'LABA BRUTO', 'Total Beban Operasional', '(100.000,00)', 'LABA (RUGI) OPERASI', '300.000,00', 'LABA (RUGI) SEBELUM PAJAK PENGHASILAN', '300.000,00'])
+            ->assertSee('Cetak / Simpan PDF');
+    }
+
     private function makeOwner(string $username): User
     {
         $role = Role::findByName('Owner', 'web');
@@ -237,4 +263,18 @@ class VogileFinancialReportsTest extends TestCase
             'entry_date' => $date,
         ]);
     }
+
+    public function test_balance_sheet_explains_when_no_journal_exists_until_selected_date(): void
+    {
+        $owner = $this->makeOwner('owner-empty-notice');
+        $this->journal('1101', '2026-12-05', 1000000, 0, 'Kas');
+        $this->journal('3101', '2026-12-05', 0, 1000000, 'Modal');
+
+        $this->actingAs($owner)->get(route('reports.balance-sheet', ['as_of' => '2026-11-30']))
+            ->assertOk()->assertViewHas('hasJournalUntilAsOf', false)
+            ->assertSee('Belum ada jurnal terverifikasi sampai')->assertSee('Jurnal pertama tercatat tanggal');
+        $this->actingAs($owner)->get(route('reports.balance-sheet', ['as_of' => '2026-12-05']))
+            ->assertOk()->assertViewHas('hasJournalUntilAsOf', true)->assertDontSee('Belum ada jurnal terverifikasi sampai');
+    }
+
 }

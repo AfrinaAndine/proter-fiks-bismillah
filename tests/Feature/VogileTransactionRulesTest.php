@@ -78,6 +78,28 @@ class VogileTransactionRulesTest extends TestCase
         $this->assertSame('26026376 - 21', $codes->nextReceiptNumber());
     }
 
+    public function test_pending_short_codes_remain_short_with_their_details(): void
+    {
+        $user = $this->makeUser('Sales', 'sales-pad');
+        $customer = Customer::create(['id' => 'PL-00000000000000000009', 'name' => 'Pelanggan Pad']);
+        \Illuminate\Support\Facades\DB::table('products')->insert(['code' => 'BR-00000000000000000009', 'name' => 'Barang Pad', 'created_at' => now(), 'updated_at' => now()]);
+        foreach (['PJ-3' => 'pending', 'PJ-5' => 'verified'] as $id => $status) {
+            Sale::create(['id' => $id, 'customer_id' => $customer->getKey(), 'transaction_date' => now()->toDateString(), 'payment_type' => 'cash',
+                'tax_mode' => 'exclusive', 'tax_rate' => 0, 'tax_amount' => 0, 'cash_discount_rate' => 0, 'total' => 1000, 'status' => $status, 'created_by' => $user->getKey()]);
+        }
+        \Illuminate\Support\Facades\DB::table('sale_details')->insert(['sale_id' => 'PJ-3', 'product_code' => 'BR-00000000000000000009', 'quantity' => 1, 'unit_price' => 1000, 'subtotal' => 1000, 'created_at' => now(), 'updated_at' => now()]);
+
+        $migration = require database_path('migrations/2026_12_06_000200_pad_short_transaction_codes.php');
+        $migration->up();
+
+        $this->assertDatabaseHas('sales', ['id' => 'PJ-3']);
+        $this->assertDatabaseHas('sales', ['id' => 'PJ-5']);
+        $this->assertDatabaseMissing('sales', ['id' => 'PJ-00000000000000000003']);
+        $this->assertDatabaseMissing('sales', ['id' => 'PJ-00000000000000000005']);
+        $this->assertDatabaseHas('sale_details', ['sale_id' => 'PJ-3']);
+        $this->assertDatabaseMissing('sale_details', ['sale_id' => 'PJ-00000000000000000003']);
+    }
+
     public function test_code_generator_uses_separate_sequential_counters(): void
     {
         $codes = app(CodeGeneratorService::class);
@@ -90,6 +112,7 @@ class VogileTransactionRulesTest extends TestCase
             'payable_payment' => 'PH-1',
             'receivable_payment' => 'PP-1',
             'operational_expense' => 'BO-1',
+            'tax_transaction' => 'TP-1',
             'customer' => 'PL-1',
             'supplier' => 'VD-1',
             'product' => 'BR-1',
