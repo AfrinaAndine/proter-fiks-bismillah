@@ -42,8 +42,7 @@
     </div>
 
     <label>Tanggal Pembayaran
-        <input type="date" name="transaction_date" value="{{ old('transaction_date', now()->toDateString()) }}" required>
-        @error('transaction_date')<small class="error">{{ $message }}</small>@enderror
+        <input type="date" name="transaction_date" value="{{ old('transaction_date', now()->toDateString()) }}" max="{{ now()->toDateString() }}" required>
     </label>
 
     <label>Sumber Dana
@@ -60,7 +59,6 @@
     <label>Nominal Pembayaran
         <input type="number" id="payable-payment-total" name="total" value="{{ old('total') }}" min="0.01" step="0.01" required>
         <small>Nominal tidak boleh melebihi sisa utang faktur pembelian yang dipilih. Pembayaran dapat dilakukan sebagian maupun seluruhnya.</small>
-        @error('total')<small class="error">{{ $message }}</small>@enderror
     </label>
 
     <button type="submit" @disabled($purchases->isEmpty() || $paymentMethods->isEmpty())>Simpan Pembayaran Hutang</button>

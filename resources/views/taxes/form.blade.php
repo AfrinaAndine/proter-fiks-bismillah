@@ -27,7 +27,6 @@
     <label>Tarif (%)
         <input type="number" name="rate" min="0" max="100" step="0.01" value="{{ old('rate', $tax->rate ?? 11) }}" required>
         <small>Masukkan 0 untuk Non-PPN atau persentase tarif yang berlaku, misalnya 1.1, 11, atau 12.</small>
-        @error('rate')<small class="error">{{ $message }}</small>@enderror
     </label>
     <label>Keterangan (Opsional)
         <textarea name="description" rows="3" maxlength="1000">{{ old('description', $tax->description) }}</textarea>

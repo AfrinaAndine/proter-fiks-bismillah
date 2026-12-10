@@ -24,7 +24,7 @@
             </select>
         </label>
         <label>Tanggal Retur
-            <input type="date" name="transaction_date" value="{{ old('transaction_date', now()->toDateString()) }}" required>
+            <input type="date" name="transaction_date" value="{{ old('transaction_date', now()->toDateString()) }}" max="{{ now()->toDateString() }}" required>
         </label>
         <label class="span-2">Alasan Retur
             <textarea name="reason" rows="2" required maxlength="1000">{{ old('reason') }}</textarea>

@@ -19,12 +19,10 @@
         @error('expense_type')<small class="error">{{ $message }}</small>@enderror
     </label>
     <label>Tanggal
-        <input type="date" name="transaction_date" value="{{ old('transaction_date', now()->toDateString()) }}" required>
-        @error('transaction_date')<small class="error">{{ $message }}</small>@enderror
+        <input type="date" name="transaction_date" value="{{ old('transaction_date', now()->toDateString()) }}" max="{{ now()->toDateString() }}" required>
     </label>
     <label>Total Beban
         <input type="number" name="total" min="0.01" step="0.01" value="{{ old('total') }}" required>
-        @error('total')<small class="error">{{ $message }}</small>@enderror
     </label>
     <label>Keterangan
         <textarea name="description" rows="3" maxlength="2000" placeholder="Tambahkan keterangan transaksi (opsional)">{{ old('description') }}</textarea>

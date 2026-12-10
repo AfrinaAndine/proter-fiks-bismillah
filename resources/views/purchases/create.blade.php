@@ -14,7 +14,7 @@
 
     <div class="form-grid">
         <label>Tanggal Pembelian
-            <input type="date" name="transaction_date" value="{{ old('transaction_date', now()->toDateString()) }}" required>
+            <input type="date" name="transaction_date" value="{{ old('transaction_date', now()->toDateString()) }}" max="{{ now()->toDateString() }}" required>
         </label>
         <label>Supplier
             <select name="supplier_code" required>
@@ -33,7 +33,7 @@
             </select>
         </label>
         <label>Jatuh Tempo
-            <input type="date" name="due_date" id="purchase-due-date" value="{{ old('due_date') }}">
+            <input type="date" name="due_date" id="purchase-due-date" value="{{ old('due_date') }}" min="{{ old('transaction_date', now()->toDateString()) }}">
             <small>Opsional, biasanya diisi untuk pembelian kredit.</small>
         </label>
         <label>Biaya Angkut (Rp)
@@ -42,7 +42,6 @@
         <label>Diskon Pembelian (Rp)
             <input type="number" name="purchase_discount" id="purchase-discount" min="0" step="0.01" value="{{ old('purchase_discount', 0) }}">
             <small>Diskon nominal seluruh faktur, dialokasikan proporsional ke semua barang.</small>
-            @error('purchase_discount')<small class="error">{{ $message }}</small>@enderror
         </label>
         <label class="span-2">Upload Dokumen Struk / Faktur Pemasok
             <input type="file" id="receipt-file" name="receipt_file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp">
@@ -87,7 +86,7 @@
                 <input type="number" name="items[__INDEX__][quantity]" class="item-quantity" min="0.01" step="0.01" required>
             </label>
             <label>Harga Beli Satuan (Rp)
-                <input type="number" name="items[__INDEX__][unit_price]" class="item-price" min="0" step="0.01" required>
+                <input type="number" name="items[__INDEX__][unit_price]" class="item-price" min="0.01" step="0.01" required>
             </label>
             <div class="item-row-footer">
                 <label class="item-tax-toggle">
@@ -148,6 +147,28 @@
     const supplierSelect = document.querySelector('select[name="supplier_code"]');
     const paymentTypeSelect = document.querySelector('select[name="payment_type"]');
     const transactionDateInput = document.querySelector('input[name="transaction_date"]');
+
+    function nextDate(value) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return '';
+        const [year, month, day] = value.split('-').map(Number);
+        return new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
+    }
+
+    function syncDueDateMinimum(clearInvalidDueDate = false) {
+        const minimum = nextDate(transactionDateInput.value);
+        if (!minimum) {
+            dueDateInput.removeAttribute('min');
+            return;
+        }
+
+        dueDateInput.min = minimum;
+        if (clearInvalidDueDate && dueDateInput.value && dueDateInput.value < minimum) {
+            dueDateInput.value = '';
+        }
+    }
+
+    transactionDateInput.addEventListener('change', () => syncDueDateMinimum(true));
+    syncDueDateMinimum(true);
 
     const round2 = (value) => Math.round(value * 100) / 100;
     const normalizeRate = (value) => Math.max(0, Math.min(100, Number(value || 0)));
@@ -358,6 +379,7 @@
 
         if (data.transaction_date) transactionDateInput.value = data.transaction_date;
         if (data.due_date) dueDateInput.value = data.due_date;
+        syncDueDateMinimum();
         if (data.payment_type) paymentTypeSelect.value = data.payment_type;
         if (result.supplier?.supplier_code) supplierSelect.value = result.supplier.supplier_code;
         if (data.shipping_cost !== null && data.shipping_cost !== undefined) shippingInput.value = data.shipping_cost;

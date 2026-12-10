@@ -89,6 +89,73 @@ class VogileOpeningStockTest extends TestCase
         $this->assertDatabaseMissing('products', ['name' => 'Barang Tanpa Nilai Awal']);
     }
 
+    public function test_future_opening_stock_date_is_rejected_when_opening_quantity_is_positive(): void
+    {
+        $buyer = $this->makeUser('Admin Pembelian', 'buyer-opening-future-date');
+
+        $this->actingAs($buyer)->from(route('products.create'))
+            ->post(route('products.store'), [
+                'name' => 'Barang Tanggal Saldo Awal Masa Depan',
+                'category' => 'Food',
+                'unit_price' => 150000,
+                'opening_stock_quantity' => 5,
+                'opening_stock_date' => now()->addDay()->toDateString(),
+                'opening_unit_cost' => 125000,
+            ])
+            ->assertRedirect(route('products.create'))
+            ->assertSessionHasErrors('opening_stock_date');
+
+        $this->assertDatabaseMissing('products', ['name' => 'Barang Tanggal Saldo Awal Masa Depan']);
+    }
+
+    public function test_zero_opening_unit_cost_is_accepted_for_positive_opening_stock(): void
+    {
+        $buyer = $this->makeUser('Admin Pembelian', 'buyer-opening-zero-cost');
+
+        $this->actingAs($buyer)->post(route('products.store'), [
+            'name' => 'Barang Biaya Saldo Awal Nol',
+            'category' => 'Food',
+            'unit_price' => 150000,
+            'opening_stock_quantity' => 5,
+            'opening_stock_date' => now()->toDateString(),
+            'opening_unit_cost' => 0,
+        ])->assertRedirect(route('products.index'));
+
+        $product = Product::query()->where('name', 'Barang Biaya Saldo Awal Nol')->firstOrFail();
+        $this->assertSame('5.00', $product->opening_stock_quantity);
+        $this->assertSame('0.000000', $product->opening_unit_cost);
+        $this->assertDatabaseHas('inventory_layers', [
+            'product_code' => $product->code,
+            'source_type' => 'opening',
+            'unit_cost' => 0,
+        ]);
+    }
+
+    public function test_negative_opening_stock_quantity_and_cost_are_rejected_on_their_fields(): void
+    {
+        $buyer = $this->makeUser('Admin Pembelian', 'buyer-opening-negative-values');
+        $basePayload = [
+            'category' => 'Food',
+            'unit_price' => 150000,
+            'opening_stock_quantity' => 5,
+            'opening_stock_date' => now()->toDateString(),
+            'opening_unit_cost' => 125000,
+        ];
+
+        foreach ([
+            ['field' => 'opening_stock_quantity', 'value' => -0.01],
+            ['field' => 'opening_unit_cost', 'value' => -0.01],
+        ] as $index => $case) {
+            $payload = [...$basePayload, 'name' => 'Nilai Saldo Awal Negatif '.$index];
+            $payload[$case['field']] = $case['value'];
+
+            $this->actingAs($buyer)->from(route('products.create'))
+                ->post(route('products.store'), $payload)
+                ->assertRedirect(route('products.create'))
+                ->assertSessionHasErrors($case['field']);
+        }
+    }
+
     public function test_opening_balance_and_current_stock_cannot_be_changed_from_product_update(): void
     {
         $buyer = $this->makeUser('Admin Pembelian', 'buyer-opening-immutable');

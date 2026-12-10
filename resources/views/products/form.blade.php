@@ -39,8 +39,7 @@
     </label>
 
     <label>Harga Jual Satuan (Rp)
-        <input type="number" name="unit_price" min="0" step="0.01" value="{{ old('unit_price', $product->unit_price ?? 0) }}" required>
-        @error('unit_price')<small class="error">{{ $message }}</small>@enderror
+        <input type="number" name="unit_price" min="0.01" step="0.01" value="{{ old('unit_price', $product->exists ? $product->unit_price : '') }}" required>
     </label>
 
     <label>Pengaturan Pajak / PPN
@@ -63,20 +62,17 @@
         </div>
 
         <label>Jumlah Stok Awal
-            <input type="number" name="opening_stock_quantity" min="0" step="0.01" value="{{ old('opening_stock_quantity', '0') }}" required>
-            @error('opening_stock_quantity')<small class="error">{{ $message }}</small>@enderror
+            <input type="number" id="opening-stock-quantity" name="opening_stock_quantity" min="0" step="0.01" value="{{ old('opening_stock_quantity', '0') }}" required>
         </label>
 
         <label>Tanggal Saldo Awal
-            <input type="date" name="opening_stock_date" value="{{ old('opening_stock_date') }}">
+            <input type="date" id="opening-stock-date" name="opening_stock_date" value="{{ old('opening_stock_date') }}">
             <small>Gunakan tanggal saldo persediaan awal yang sebenarnya.</small>
-            @error('opening_stock_date')<small class="error">{{ $message }}</small>@enderror
         </label>
 
         <label>Harga Perolehan Awal per Unit (Rp)
             <input type="number" name="opening_unit_cost" min="0" step="0.000001" value="{{ old('opening_unit_cost') }}">
             <small>Isi berdasarkan biaya perolehan persediaan awal, bukan harga jual.</small>
-            @error('opening_unit_cost')<small class="error">{{ $message }}</small>@enderror
         </label>
     @else
         <div class="form-section-heading">
@@ -103,4 +99,18 @@
 
     <button>Simpan</button>
 </form>
+@if(!$product->exists)
+<script>
+(() => {
+    const quantity = document.getElementById('opening-stock-quantity');
+    const date = document.getElementById('opening-stock-date');
+    const updateDateMaximum = () => {
+        if (Number(quantity.value) > 0) date.max = @json(now()->toDateString());
+        else date.removeAttribute('max');
+    };
+    quantity.addEventListener('input', updateDateMaximum);
+    updateDateMaximum();
+})();
+</script>
+@endif
 @endsection

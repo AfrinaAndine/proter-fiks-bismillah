@@ -252,6 +252,36 @@ class VogileItemLevelPurchaseTaxTest extends TestCase
         }
     }
 
+    public function test_product_price_zero_and_negative_values_are_rejected_and_tax_rate_one_hundred_is_accepted(): void
+    {
+        $buyer = $this->makeUser('Admin Pembelian', 'product-price-boundary-validation');
+
+        foreach ([0, -0.01] as $index => $invalidPrice) {
+            $this->actingAs($buyer)->from(route('products.create'))
+                ->post(route('products.store'), [
+                    'name' => 'Harga Produk Tidak Valid '.$index,
+                    'category' => 'Food',
+                    'unit_price' => $invalidPrice,
+                    'opening_stock_quantity' => 0,
+                    'tax_rate' => 0,
+                ])
+                ->assertRedirect(route('products.create'))
+                ->assertSessionHasErrors('unit_price');
+        }
+
+        $this->actingAs($buyer)->post(route('products.store'), [
+            'name' => 'Produk Tarif Pajak Seratus',
+            'category' => 'Food',
+            'unit_price' => 1000,
+            'opening_stock_quantity' => 0,
+            'tax_rate' => 100,
+        ])->assertRedirect(route('products.index'));
+
+        $product = Product::query()->where('name', 'Produk Tarif Pajak Seratus')->firstOrFail();
+        $this->assertSame('100.00', $product->tax_rate);
+        $this->assertTrue($product->is_taxable);
+    }
+
     public function test_missing_line_tax_flag_defaults_from_product_master(): void
     {
         $buyer = $this->makeUser('Admin Pembelian', 'tax-buyer-default');

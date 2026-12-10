@@ -13,12 +13,16 @@ use App\Models\PurchaseReturn;
 use App\Models\Sale;
 use App\Models\SaleDetail;
 use App\Models\SaleReturn;
+use App\Models\Supplier;
 use App\Models\User;
 use App\Services\AnomalyDetectionService;
 use App\Services\CodeGeneratorService;
+use App\Services\OperationalExpenseService;
 use App\Services\PurchaseReturnService;
+use App\Services\PurchaseService;
 use App\Services\ReceivablePaymentService;
 use App\Services\PayablePaymentService;
+use App\Services\SaleService;
 use App\Services\SaleReturnService;
 use App\Services\VerificationService;
 use Database\Seeders\VogileAccessSeeder;
@@ -167,7 +171,408 @@ class VogileTransactionRulesTest extends TestCase
             $this->fail('Pengajuan pembayaran yang melampaui sisa piutang seharusnya ditolak.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('total', $exception->errors());
+            $this->assertSame(
+                'Nominal pembayaran melebihi sisa piutang. Sisa piutang saat ini Rp300,00.',
+                $exception->errors()['total'][0]
+            );
         }
+    }
+
+    public function test_fully_reserved_payable_and_receivable_balances_reject_additional_payments(): void
+    {
+        $adminPembelian = $this->makeUser('Admin Pembelian', 'admin-pembelian-fully-reserved');
+        $purchase = Purchase::create([
+            'invoice_number' => 'PM-00000000000000000090',
+            'transaction_date' => now()->toDateString(),
+            'payment_type' => 'credit',
+            'tax_mode' => 'exclusive',
+            'tax_rate' => 0,
+            'tax_amount' => 0,
+            'shipping_cost' => 0,
+            'purchase_discount' => 0,
+            'total' => 1000,
+            'status' => 'verified',
+            'created_by' => $adminPembelian->getKey(),
+        ]);
+        $payableService = app(PayablePaymentService::class);
+        $payableData = [
+            'purchase_invoice_number' => $purchase->getKey(),
+            'transaction_date' => now()->toDateString(),
+            'payment_method' => 'cash',
+            'total' => 1000,
+        ];
+        $payableService->prosesPembayaran($payableData, $adminPembelian);
+
+        try {
+            $payableService->prosesPembayaran([...$payableData, 'total' => 1], $adminPembelian);
+            $this->fail('Pembayaran tambahan pada hutang yang sudah lunas seharusnya ditolak.');
+        } catch (ValidationException $exception) {
+            $this->assertSame(
+                'Tagihan sudah lunas dan tidak dapat menerima pembayaran tambahan.',
+                $exception->errors()['total'][0]
+            );
+        }
+
+        $adminPiutang = $this->makeUser('Admin Piutang', 'admin-piutang-fully-reserved');
+        $customer = Customer::create(['id' => 'PL-00000000000000000090', 'name' => 'Pelanggan Uji 90']);
+        $sale = Sale::create([
+            'id' => 'PJ-00000000000000000090',
+            'customer_id' => $customer->getKey(),
+            'transaction_date' => now()->toDateString(),
+            'payment_type' => 'credit',
+            'tax_mode' => 'exclusive',
+            'tax_rate' => 0,
+            'tax_amount' => 0,
+            'cash_discount_rate' => 0,
+            'total' => 1000,
+            'status' => 'verified',
+            'created_by' => $adminPiutang->getKey(),
+        ]);
+        $receivableService = app(ReceivablePaymentService::class);
+        $receivableData = [
+            'sale_id' => $sale->getKey(),
+            'transaction_date' => now()->toDateString(),
+            'total' => 1000,
+        ];
+        $receivableService->prosesPembayaran($receivableData, $adminPiutang);
+
+        try {
+            $receivableService->prosesPembayaran([...$receivableData, 'total' => 1], $adminPiutang);
+            $this->fail('Pembayaran tambahan pada piutang yang sudah lunas seharusnya ditolak.');
+        } catch (ValidationException $exception) {
+            $this->assertSame(
+                'Tagihan sudah lunas dan tidak dapat menerima pembayaran tambahan.',
+                $exception->errors()['total'][0]
+            );
+        }
+    }
+
+    public function test_transaction_forms_reject_future_dates_and_due_dates_not_after_transactions(): void
+    {
+        $buyer = $this->makeUser('Admin Pembelian', 'buyer-date-validation');
+        $today = now()->toDateString();
+
+        $this->actingAs($buyer)->from(route('purchases.create'))
+            ->post(route('purchases.store'), [
+                'transaction_date' => now()->addDay()->toDateString(),
+            ])
+            ->assertRedirect(route('purchases.create'))
+            ->assertSessionHasErrors('transaction_date');
+
+        $this->actingAs($buyer)->from(route('purchases.create'))
+            ->post(route('purchases.store'), [
+                'transaction_date' => $today,
+                'due_date' => $today,
+            ])
+            ->assertRedirect(route('purchases.create'))
+            ->assertSessionHasErrors('due_date');
+
+        $seller = $this->makeUser('Sales', 'seller-date-validation');
+        $this->actingAs($seller)->from(route('sales.create'))
+            ->post(route('sales.store'), [
+                'transaction_date' => $today,
+                'payment_type' => 'credit',
+                'due_date' => $today,
+            ])
+            ->assertRedirect(route('sales.create'))
+            ->assertSessionHasErrors('due_date');
+    }
+
+    public function test_purchase_and_sale_forms_reject_nonpositive_item_prices_and_quantities(): void
+    {
+        $buyer = $this->makeUser('Admin Pembelian', 'buyer-number-validation');
+        $seller = $this->makeUser('Sales', 'seller-number-validation');
+        $supplier = Supplier::create([
+            'supplier_code' => 'VD-00000000000000000095',
+            'name' => 'Supplier Validasi Angka',
+        ]);
+        $customer = Customer::create([
+            'id' => 'PL-00000000000000000095',
+            'name' => 'Pelanggan Validasi Angka',
+        ]);
+        $product = Product::create([
+            'code' => 'BR-00000000000000000095',
+            'name' => 'Produk Validasi Angka',
+            'stock_quantity' => 10,
+            'unit_price' => 100,
+        ]);
+
+        $this->mock(PurchaseService::class)->shouldNotReceive('prosesPembelian');
+        $purchasePayload = [
+            'transaction_date' => now()->toDateString(),
+            'supplier_code' => $supplier->getKey(),
+            'payment_type' => 'cash',
+            'shipping_cost' => 0,
+            'purchase_discount' => 0,
+            'items' => [[
+                'product_code' => $product->getKey(),
+                'quantity' => 1,
+                'unit_price' => 100,
+            ]],
+        ];
+
+        foreach ([
+            ['field' => 'unit_price', 'error' => 'items.0.unit_price'],
+            ['field' => 'quantity', 'error' => 'items.0.quantity'],
+        ] as $case) {
+            foreach ([0, -0.01] as $invalidValue) {
+                $payload = $purchasePayload;
+                $payload['items'][0][$case['field']] = $invalidValue;
+
+                $this->actingAs($buyer)->from(route('purchases.create'))
+                    ->post(route('purchases.store'), $payload)
+                    ->assertRedirect(route('purchases.create'))
+                    ->assertSessionHasErrors($case['error']);
+            }
+        }
+
+        $this->mock(SaleService::class)->shouldNotReceive('prosesPenjualan');
+        $salePayload = [
+            'customer_id' => $customer->getKey(),
+            'transaction_date' => now()->toDateString(),
+            'payment_type' => 'cash',
+            'sales_discount' => 0,
+            'items' => [[
+                'product_code' => $product->getKey(),
+                'quantity' => 1,
+                'unit_price' => 100,
+            ]],
+        ];
+
+        foreach ([
+            ['field' => 'unit_price', 'error' => 'items.0.unit_price'],
+            ['field' => 'quantity', 'error' => 'items.0.quantity'],
+        ] as $case) {
+            foreach ([0, -0.01] as $invalidValue) {
+                $payload = $salePayload;
+                $payload['items'][0][$case['field']] = $invalidValue;
+
+                $this->actingAs($seller)->from(route('sales.create'))
+                    ->post(route('sales.store'), $payload)
+                    ->assertRedirect(route('sales.create'))
+                    ->assertSessionHasErrors($case['error']);
+            }
+        }
+    }
+
+    public function test_purchase_and_sale_return_forms_reject_nonpositive_quantities(): void
+    {
+        $buyer = $this->makeUser('Admin Pembelian', 'buyer-return-number-validation');
+        $salesAdmin = $this->makeUser('Admin Penjualan', 'sales-return-number-validation');
+        $supplier = Supplier::create([
+            'supplier_code' => 'VD-00000000000000000096',
+            'name' => 'Supplier Validasi Retur',
+        ]);
+        $customer = Customer::create([
+            'id' => 'PL-00000000000000000096',
+            'name' => 'Pelanggan Validasi Retur',
+        ]);
+        $product = Product::create([
+            'code' => 'BR-00000000000000000096',
+            'name' => 'Produk Validasi Retur',
+            'stock_quantity' => 10,
+            'unit_price' => 100,
+        ]);
+        $purchase = Purchase::create([
+            'invoice_number' => 'PM-00000000000000000096',
+            'supplier_code' => $supplier->getKey(),
+            'transaction_date' => now()->toDateString(),
+            'payment_type' => 'cash',
+            'tax_mode' => 'exclusive',
+            'tax_rate' => 0,
+            'tax_amount' => 0,
+            'shipping_cost' => 0,
+            'purchase_discount' => 0,
+            'total' => 100,
+            'status' => 'verified',
+            'created_by' => $buyer->getKey(),
+        ]);
+        $sale = Sale::create([
+            'id' => 'PJ-00000000000000000096',
+            'customer_id' => $customer->getKey(),
+            'transaction_date' => now()->toDateString(),
+            'payment_type' => 'cash',
+            'tax_mode' => 'exclusive',
+            'tax_rate' => 0,
+            'tax_amount' => 0,
+            'cash_discount_rate' => 0,
+            'total' => 100,
+            'status' => 'verified',
+            'created_by' => $salesAdmin->getKey(),
+        ]);
+
+        $this->mock(PurchaseReturnService::class)->shouldNotReceive('tambahRetur');
+        foreach ([0, -0.01] as $invalidQuantity) {
+            $this->actingAs($buyer)->from(route('purchase-returns.create'))
+                ->post(route('purchase-returns.store'), [
+                    'purchase_invoice_number' => $purchase->getKey(),
+                    'transaction_date' => now()->toDateString(),
+                    'reason' => 'Uji validasi kuantitas retur',
+                    'items' => [[
+                        'product_code' => $product->getKey(),
+                        'quantity' => $invalidQuantity,
+                    ]],
+                ])
+                ->assertRedirect(route('purchase-returns.create'))
+                ->assertSessionHasErrors('items.0.quantity');
+        }
+
+        $this->mock(SaleReturnService::class)->shouldNotReceive('tambahRetur');
+        foreach ([0, -0.01] as $invalidQuantity) {
+            $this->actingAs($salesAdmin)->from(route('sale-returns.create'))
+                ->post(route('sale-returns.store'), [
+                    'sale_id' => $sale->getKey(),
+                    'transaction_date' => now()->toDateString(),
+                    'reason' => 'Uji validasi kuantitas retur',
+                    'items' => [[
+                        'product_code' => $product->getKey(),
+                        'quantity' => $invalidQuantity,
+                    ]],
+                ])
+                ->assertRedirect(route('sale-returns.create'))
+                ->assertSessionHasErrors('items.0.quantity');
+        }
+    }
+
+    public function test_payment_and_expense_forms_reject_zero_and_negative_amounts(): void
+    {
+        $buyer = $this->makeUser('Admin Pembelian', 'buyer-payment-number-validation');
+        $headAdmin = $this->makeUser('Kepala Admin', 'head-payment-number-validation');
+        $adminPiutang = $this->makeUser('Admin Piutang', 'receivable-number-validation');
+        $cashier = $this->makeUser('Kasir', 'expense-number-validation');
+        $supplier = Supplier::create([
+            'supplier_code' => 'VD-00000000000000000097',
+            'name' => 'Supplier Validasi Pembayaran',
+        ]);
+        $customer = Customer::create([
+            'id' => 'PL-00000000000000000097',
+            'name' => 'Pelanggan Validasi Pembayaran',
+        ]);
+        $purchase = Purchase::create([
+            'invoice_number' => 'PM-00000000000000000097',
+            'supplier_code' => $supplier->getKey(),
+            'transaction_date' => now()->toDateString(),
+            'payment_type' => 'credit',
+            'tax_mode' => 'exclusive',
+            'tax_rate' => 0,
+            'tax_amount' => 0,
+            'shipping_cost' => 0,
+            'purchase_discount' => 0,
+            'total' => 1000,
+            'status' => 'verified',
+            'created_by' => $buyer->getKey(),
+        ]);
+        $sale = Sale::create([
+            'id' => 'PJ-00000000000000000097',
+            'customer_id' => $customer->getKey(),
+            'transaction_date' => now()->toDateString(),
+            'payment_type' => 'credit',
+            'tax_mode' => 'exclusive',
+            'tax_rate' => 0,
+            'tax_amount' => 0,
+            'cash_discount_rate' => 0,
+            'total' => 1000,
+            'status' => 'verified',
+            'created_by' => $adminPiutang->getKey(),
+        ]);
+
+        $this->mock(PayablePaymentService::class)->shouldNotReceive('prosesPembayaran');
+        foreach ([0, -0.01] as $invalidAmount) {
+            $this->actingAs($headAdmin)->from(route('payable-payments.create'))
+                ->post(route('payable-payments.store'), [
+                    'purchase_invoice_number' => $purchase->getKey(),
+                    'transaction_date' => now()->toDateString(),
+                    'payment_method' => 'cash',
+                    'total' => $invalidAmount,
+                ])
+                ->assertRedirect(route('payable-payments.create'))
+                ->assertSessionHasErrors('total');
+        }
+
+        $this->mock(ReceivablePaymentService::class)->shouldNotReceive('prosesPembayaran');
+        foreach ([0, -0.01] as $invalidAmount) {
+            $this->actingAs($adminPiutang)->from(route('receivable-payments.create'))
+                ->post(route('receivable-payments.store'), [
+                    'sale_id' => $sale->getKey(),
+                    'transaction_date' => now()->toDateString(),
+                    'total' => $invalidAmount,
+                ])
+                ->assertRedirect(route('receivable-payments.create'))
+                ->assertSessionHasErrors('total');
+        }
+
+        $this->mock(OperationalExpenseService::class)->shouldNotReceive('create');
+        foreach ([0, -0.01] as $invalidAmount) {
+            $this->actingAs($cashier)->from(route('expenses.create'))
+                ->post(route('expenses.store'), [
+                    'expense_type' => '6103',
+                    'transaction_date' => now()->toDateString(),
+                    'total' => $invalidAmount,
+                    'description' => 'Uji validasi nominal beban',
+                ])
+                ->assertRedirect(route('expenses.create'))
+                ->assertSessionHasErrors('total');
+        }
+    }
+
+    public function test_purchase_discounts_shipping_and_sales_discounts_reject_negative_values(): void
+    {
+        $buyer = $this->makeUser('Admin Pembelian', 'buyer-charge-number-validation');
+        $seller = $this->makeUser('Sales', 'seller-discount-number-validation');
+        $supplier = Supplier::create([
+            'supplier_code' => 'VD-00000000000000000098',
+            'name' => 'Supplier Validasi Biaya',
+        ]);
+        $customer = Customer::create([
+            'id' => 'PL-00000000000000000098',
+            'name' => 'Pelanggan Validasi Diskon',
+        ]);
+        $product = Product::create([
+            'code' => 'BR-00000000000000000098',
+            'name' => 'Produk Validasi Biaya',
+            'stock_quantity' => 10,
+            'unit_price' => 100,
+        ]);
+
+        $this->mock(PurchaseService::class)->shouldNotReceive('prosesPembelian');
+        $purchasePayload = [
+            'transaction_date' => now()->toDateString(),
+            'supplier_code' => $supplier->getKey(),
+            'payment_type' => 'cash',
+            'shipping_cost' => 0,
+            'purchase_discount' => 0,
+            'items' => [[
+                'product_code' => $product->getKey(),
+                'quantity' => 1,
+                'unit_price' => 100,
+            ]],
+        ];
+
+        foreach (['shipping_cost', 'purchase_discount'] as $field) {
+            $payload = $purchasePayload;
+            $payload[$field] = -0.01;
+
+            $this->actingAs($buyer)->from(route('purchases.create'))
+                ->post(route('purchases.store'), $payload)
+                ->assertRedirect(route('purchases.create'))
+                ->assertSessionHasErrors($field);
+        }
+
+        $this->mock(SaleService::class)->shouldNotReceive('prosesPenjualan');
+        $this->actingAs($seller)->from(route('sales.create'))
+            ->post(route('sales.store'), [
+                'customer_id' => $customer->getKey(),
+                'transaction_date' => now()->toDateString(),
+                'payment_type' => 'cash',
+                'sales_discount' => -0.01,
+                'items' => [[
+                    'product_code' => $product->getKey(),
+                    'quantity' => 1,
+                    'unit_price' => 100,
+                ]],
+            ])
+            ->assertRedirect(route('sales.create'))
+            ->assertSessionHasErrors('sales_discount');
     }
 
     public function test_verified_sale_returns_reduce_the_remaining_receivable(): void
@@ -198,12 +603,19 @@ class VogileTransactionRulesTest extends TestCase
         ]);
 
         $adminPiutang = $this->makeUser('Admin Piutang', 'admin-piutang-after-return');
-        $this->expectException(ValidationException::class);
-        app(ReceivablePaymentService::class)->prosesPembayaran([
-            'sale_id' => $sale->getKey(),
-            'transaction_date' => now()->toDateString(),
-            'total' => 800,
-        ], $adminPiutang);
+        try {
+            app(ReceivablePaymentService::class)->prosesPembayaran([
+                'sale_id' => $sale->getKey(),
+                'transaction_date' => now()->toDateString(),
+                'total' => 800,
+            ], $adminPiutang);
+            $this->fail('Pembayaran yang melebihi saldo piutang seharusnya ditolak.');
+        } catch (ValidationException $exception) {
+            $this->assertSame(
+                'Nominal pembayaran melebihi sisa piutang. Sisa piutang saat ini Rp700,00.',
+                $exception->errors()['total'][0]
+            );
+        }
     }
 
     public function test_verified_purchase_returns_reduce_the_remaining_payable(): void
@@ -232,12 +644,19 @@ class VogileTransactionRulesTest extends TestCase
             'created_by' => $adminPembelian->getKey(),
         ]);
 
-        $this->expectException(ValidationException::class);
-        app(PayablePaymentService::class)->prosesPembayaran([
-            'purchase_invoice_number' => $purchase->getKey(),
-            'transaction_date' => now()->toDateString(),
-            'total' => 800,
-        ], $adminPembelian);
+        try {
+            app(PayablePaymentService::class)->prosesPembayaran([
+                'purchase_invoice_number' => $purchase->getKey(),
+                'transaction_date' => now()->toDateString(),
+                'total' => 800,
+            ], $adminPembelian);
+            $this->fail('Pembayaran yang melebihi saldo hutang seharusnya ditolak.');
+        } catch (ValidationException $exception) {
+            $this->assertSame(
+                'Nominal pembayaran melebihi sisa hutang. Sisa hutang saat ini Rp700,00.',
+                $exception->errors()['total'][0]
+            );
+        }
     }
 
 

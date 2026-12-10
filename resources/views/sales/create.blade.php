@@ -14,7 +14,7 @@
 
     <div class="form-grid">
         <label>Tanggal Penjualan
-            <input type="date" name="transaction_date" value="{{ old('transaction_date', now()->toDateString()) }}" required>
+            <input type="date" name="transaction_date" value="{{ old('transaction_date', now()->toDateString()) }}" max="{{ now()->toDateString() }}" required>
         </label>
 
         <label class="span-2">Pelanggan
@@ -38,13 +38,11 @@
         <label id="sale-due-date-field" hidden>Jatuh Tempo
             <input type="date" name="due_date" id="sale-due-date" value="{{ old('due_date') }}" min="{{ old('transaction_date', now()->toDateString()) }}">
             <small>Wajib diisi untuk penjualan kredit.</small>
-            @error('due_date')<small class="error">{{ $message }}</small>@enderror
         </label>
 
         <label>Diskon Penjualan (Rp)
             <input type="number" name="sales_discount" id="sales-discount" min="0" step="0.01" value="{{ old('sales_discount', 0) }}">
             <small>Diskon nominal untuk seluruh transaksi.</small>
-            @error('sales_discount')<small class="error">{{ $message }}</small>@enderror
         </label>
     </div>
 
@@ -76,7 +74,7 @@
                 <input type="number" name="items[__INDEX__][quantity]" class="item-quantity" min="0.01" step="0.01" required>
             </label>
             <label>Harga Jual Satuan (Rp)
-                <input type="number" name="items[__INDEX__][unit_price]" class="item-price" min="0" step="0.01" required>
+                <input type="number" name="items[__INDEX__][unit_price]" class="item-price" min="0.01" step="0.01" required>
             </label>
             <div class="item-row-footer">
                 <small class="item-subtotal">Subtotal: Rp 0,00</small>
@@ -115,6 +113,25 @@
     const dueDateInput = document.getElementById('sale-due-date');
     const transactionDateInput = document.querySelector('input[name="transaction_date"]');
     const money = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function nextDate(value) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return '';
+        const [year, month, day] = value.split('-').map(Number);
+        return new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
+    }
+
+    function syncDueDateMinimum(clearInvalidDueDate = false) {
+        const minimum = nextDate(transactionDateInput.value);
+        if (!minimum) {
+            dueDateInput.removeAttribute('min');
+            return;
+        }
+
+        dueDateInput.min = minimum;
+        if (clearInvalidDueDate && dueDateInput.value && dueDateInput.value < minimum) {
+            dueDateInput.value = '';
+        }
+    }
 
     function addRow() {
         const index = root.querySelectorAll('.transaction-item-row').length;
@@ -193,12 +210,8 @@
         if (!isCredit) dueDateInput.value = '';
     }
     paymentType.addEventListener('change', toggleDueDate);
-    transactionDateInput.addEventListener('change', () => {
-        dueDateInput.min = transactionDateInput.value;
-        if (dueDateInput.value && dueDateInput.value < transactionDateInput.value) {
-            dueDateInput.value = '';
-        }
-    });
+    transactionDateInput.addEventListener('change', () => syncDueDateMinimum(true));
+    syncDueDateMinimum();
     toggleDueDate();
     addRow();
 })();
