@@ -159,6 +159,11 @@
         border: 1px solid #168b8b !important;
     }
 
+    /* Perbaikan tampilan kolom jatuh tempo */
+    #sale-due-date-field[hidden] {
+        display: none !important;
+    }
+
     @media (max-width: 768px) {
         .sales-create-toolbar {
             align-items: flex-start !important;
@@ -368,16 +373,26 @@
         maximumFractionDigits: 2
     });
 
+    // Memperbaiki pembacaan format angka Indonesia.
+    // 12.000 menjadi 12000
+    // 12.000,50 menjadi 12000.50
+    // 12000 tetap menjadi 12000
     function parseMoney(value) {
-        let text = String(value ?? '').trim().replace(/\s/g, '').replace(/Rp/gi, '');
+        let text = String(value ?? '')
+            .trim()
+            .replace(/\s/g, '')
+            .replace(/Rp/gi, '');
 
         if (!text) return 0;
 
         if (text.includes(',')) {
             text = text.replace(/\./g, '').replace(',', '.');
+        } else if (/^\d{1,3}(\.\d{3})+$/.test(text)) {
+            text = text.replace(/\./g, '');
         }
 
         const number = Number(text);
+
         return Number.isFinite(number) ? number : 0;
     }
 
@@ -408,12 +423,22 @@
         let subtotal = 0;
 
         root.querySelectorAll('.transaction-item-row').forEach((row) => {
-            const quantity = Math.max(0, Number(row.querySelector('.item-quantity').value || 0));
-            const price = Math.max(0, parseMoney(row.querySelector('.item-price').value));
+            const quantity = Math.max(
+                0,
+                Number(row.querySelector('.item-quantity').value || 0)
+            );
+
+            const price = Math.max(
+                0,
+                parseMoney(row.querySelector('.item-price').value)
+            );
+
             const lineTotal = quantity * price;
 
             subtotal += lineTotal;
-            row.querySelector('.item-subtotal').textContent = `Subtotal: ${money.format(lineTotal)}`;
+
+            row.querySelector('.item-subtotal').textContent =
+                `Subtotal: ${money.format(lineTotal)}`;
         });
 
         const discount = Math.max(0, parseMoney(discountInput.value));
@@ -429,7 +454,10 @@
         document.getElementById('sale-total').textContent = money.format(total);
 
         warning.hidden = !invalidDiscount;
-        submitButton.disabled = invalidDiscount || root.querySelectorAll('.transaction-item-row').length === 0;
+
+        submitButton.disabled =
+            invalidDiscount ||
+            root.querySelectorAll('.transaction-item-row').length === 0;
     }
 
     root.addEventListener('change', (event) => {
@@ -461,6 +489,7 @@
 
         if (rows.length <= 1) {
             const row = rows[0];
+
             row.querySelector('.item-product').selectedIndex = 0;
             row.querySelector('.item-quantity').value = '';
             row.querySelector('.item-price').value = '';
@@ -469,7 +498,10 @@
 
             root.querySelectorAll('.transaction-item-row').forEach((row, index) => {
                 row.querySelectorAll('[name]').forEach((field) => {
-                    field.name = field.name.replace(/items\[\d+\]/, `items[${index}]`);
+                    field.name = field.name.replace(
+                        /items\[\d+\]/,
+                        `items[${index}]`
+                    );
                 });
             });
         }
@@ -485,13 +517,19 @@
         recalculate();
     });
 
+    // PERBAIKAN: Tunai menyembunyikan jatuh tempo.
+    // Kredit menampilkan jatuh tempo dan mewajibkan pengisian.
     function toggleDueDate() {
         const isCredit = paymentType.value === 'credit';
 
-        dueDateField.hidden = !isCredit;
-        dueDateInput.required = isCredit;
-
-        if (!isCredit) dueDateInput.value = '';
+        if (isCredit) {
+            dueDateField.hidden = false;
+            dueDateInput.required = true;
+        } else {
+            dueDateField.hidden = true;
+            dueDateInput.required = false;
+            dueDateInput.value = '';
+        }
     }
 
     paymentType.addEventListener('change', toggleDueDate);
@@ -530,6 +568,7 @@
             }
         }
 
+        // Kirim nilai numerik standar ke server.
         discountInput.value = parseMoney(discountInput.value).toFixed(2);
 
         root.querySelectorAll('.transaction-item-row').forEach((row) => {
@@ -538,6 +577,7 @@
         });
     });
 
+    // Atur tampilan awal sesuai jenis penjualan.
     toggleDueDate();
     addRow();
 })();
