@@ -29,9 +29,12 @@
         <label class="span-2">Alasan Retur
             <textarea name="reason" rows="2" required maxlength="1000">{{ old('reason') }}</textarea>
         </label>
-        <label class="span-2">Upload Faktur Retur Pembelian (Opsional)
-            <input type="file" id="return-invoice-file" name="return_invoice_file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp">
-            <small class="field-hint">Unggah faktur retur dari pemasok. Format PDF, JPG, JPEG, PNG, atau WEBP; ukuran maksimal 10 MB.</small>
+        <label class="span-2">Upload Faktur Retur Pembelian <span style="color: #dc2626;">*</span>
+            <input type="file" id="return-invoice-file" name="return_invoice_file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" required>
+            <small class="field-hint">Wajib diisi. Unggah faktur retur dari pemasok. Format PDF, JPG, JPEG, PNG, atau WEBP; ukuran maksimal 10 MB.</small>
+            @error('return_invoice_file')
+                <small class="error">{{ $message }}</small>
+            @enderror
         </label>
     </div>
 

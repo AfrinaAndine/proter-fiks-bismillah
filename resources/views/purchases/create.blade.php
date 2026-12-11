@@ -168,17 +168,18 @@
         </label>
 
         <label class="span-2">
-            Upload Dokumen Struk / Faktur Pemasok
+            Upload Dokumen Struk / Faktur Pemasok <span style="color: #dc2626;">*</span>
 
             <input
                 type="file"
                 id="receipt-file"
                 name="receipt_file"
                 accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
+                required
             >
 
             <small>
-                Opsional. Format PDF, JPG, JPEG, PNG, atau WEBP. Ukuran maksimal 10 MB.
+                Wajib diisi. Format PDF, JPG, JPEG, PNG, atau WEBP. Ukuran maksimal 10 MB.
             </small>
 
             @error('receipt_file')

@@ -134,6 +134,7 @@ class VogileTaxMasterTest extends TestCase
         $purchase = app(PurchaseService::class)->prosesPembelian([
             'transaction_date' => '2026-11-30', 'supplier_code' => $supplier->getKey(), 'payment_type' => 'cash',
             'shipping_cost' => 0, 'purchase_discount' => 0,
+            'receipt_file' => \Illuminate\Http\UploadedFile::fake()->create('struk.pdf', 50, 'application/pdf'),
             'items' => [['product_code' => $product->getKey(), 'quantity' => 1, 'unit_price' => 1000, 'tax_id' => $tax->id]],
         ], $admin);
         $this->assertSame($tax->id, $purchase->details->first()->tax_id);
@@ -199,6 +200,7 @@ class VogileTaxMasterTest extends TestCase
         $this->actingAs($buyer)->post(route('purchases.store'), [
             'transaction_date' => '2026-11-30', 'supplier_code' => $supplier->getKey(), 'payment_type' => 'credit',
             'shipping_cost' => 0, 'purchase_discount' => 0,
+            'receipt_file' => \Illuminate\Http\UploadedFile::fake()->create('struk.pdf', 50, 'application/pdf'),
             'items' => [
                 ['product_code' => $eleven->getKey(), 'quantity' => 1, 'unit_price' => 1000, 'tax_id' => $elevenTax->id, 'tax_rate' => 99],
                 ['product_code' => $twelve->getKey(), 'quantity' => 1, 'unit_price' => 1000, 'tax_id' => $twelveTax->id, 'tax_rate' => 12],
