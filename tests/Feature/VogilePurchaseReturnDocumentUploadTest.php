@@ -107,7 +107,7 @@ class VogilePurchaseReturnDocumentUploadTest extends TestCase
         $this->assertStringContainsString('inline', (string) $previewResponse->headers->get('content-disposition'));
     }
 
-    public function test_return_invoice_upload_is_optional(): void
+    public function test_return_invoice_upload_is_required(): void
     {
         Storage::fake('local');
 
@@ -156,11 +156,9 @@ class VogilePurchaseReturnDocumentUploadTest extends TestCase
                 'product_code' => $product->getKey(),
                 'quantity' => 1,
             ]],
-        ])->assertRedirect(route('purchase-returns.index'));
+        ])->assertSessionHasErrors('return_invoice_file');
 
-        $return = PurchaseReturn::query()->latest('created_at')->firstOrFail();
-        $this->assertNull($return->return_invoice_path);
-        $this->assertNull($return->return_invoice_original_name);
+        $this->assertDatabaseCount('purchase_returns', 0);
     }
 
     public function test_purchase_return_tax_is_eleven_percent_of_the_return_dpp_not_source_invoice_tax_amount(): void

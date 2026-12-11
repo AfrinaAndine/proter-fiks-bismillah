@@ -85,7 +85,7 @@ class VogilePurchaseReceiptUploadTest extends TestCase
         $this->assertStringContainsString('inline', (string) $previewResponse->headers->get('content-disposition'));
     }
 
-    public function test_receipt_upload_is_optional_for_existing_purchase_workflow(): void
+    public function test_receipt_upload_is_required_for_purchase_workflow(): void
     {
         Storage::fake('local');
 
@@ -114,12 +114,10 @@ class VogilePurchaseReceiptUploadTest extends TestCase
                 'quantity' => 1,
                 'unit_price' => 500,
             ]],
-        ])->assertRedirect();
+        ])->assertSessionHasErrors('receipt_file');
 
-        $this->assertDatabaseHas('purchases', [
+        $this->assertDatabaseMissing('purchases', [
             'supplier_code' => $supplier->getKey(),
-            'receipt_path' => null,
-            'receipt_original_name' => null,
         ]);
     }
 
