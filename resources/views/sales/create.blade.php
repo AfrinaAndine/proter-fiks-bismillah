@@ -207,6 +207,7 @@
                 lang="id"
                 name="transaction_date"
                 id="sale-transaction-date"
+                max="{{ now()->toDateString() }}"
                 value="{{ old('transaction_date') }}"
                 required
             >
@@ -246,7 +247,6 @@
                 value="{{ old('due_date') }}"
             >
             <small>Wajib diisi untuk penjualan kredit.</small>
-            @error('due_date')<small class="error">{{ $message }}</small>@enderror
         </label>
 
         <label>
@@ -261,7 +261,6 @@
                 autocomplete="off"
             >
             <small>Diskon nominal untuk seluruh transaksi.</small>
-            @error('sales_discount')<small class="error">{{ $message }}</small>@enderror
         </label>
 
     </div>
@@ -298,7 +297,7 @@
                     type="text"
                     name="items[__INDEX__][quantity]"
                     class="item-quantity"
-                    inputmode="numeric"
+                    inputmode="decimal"
                     placeholder="Jumlah"
                     autocomplete="off"
                     required
@@ -390,6 +389,25 @@
 
     function formatInputMoney(input) {
         input.value = formatMoney(parseMoney(input.value));
+    }
+
+    function nextDate(value) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return '';
+        const [year, month, day] = value.split('-').map(Number);
+        return new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
+    }
+
+    function syncDueDateMinimum(clearInvalidDueDate = false) {
+        const minimum = nextDate(transactionDateInput.value);
+        if (!minimum) {
+            dueDateInput.removeAttribute('min');
+            return;
+        }
+
+        dueDateInput.min = minimum;
+        if (clearInvalidDueDate && dueDateInput.value && dueDateInput.value < minimum) {
+            dueDateInput.value = '';
+        }
     }
 
     function addRow() {
@@ -496,13 +514,8 @@
 
     paymentType.addEventListener('change', toggleDueDate);
 
-    transactionDateInput.addEventListener('change', () => {
-        if (dueDateInput.value && dueDateInput.value < transactionDateInput.value) {
-            dueDateInput.value = '';
-        }
-
-        dueDateInput.min = transactionDateInput.value;
-    });
+    transactionDateInput.addEventListener('change', () => syncDueDateMinimum(true));
+    syncDueDateMinimum();
 
     form.addEventListener('submit', (event) => {
         const transactionDate = transactionDateInput.value;
@@ -522,9 +535,9 @@
                 return;
             }
 
-            if (dueDateInput.value < transactionDate) {
+            if (dueDateInput.value <= transactionDate) {
                 event.preventDefault();
-                alert('Tanggal jatuh tempo tidak boleh sebelum tanggal penjualan.');
+                alert('Tanggal jatuh tempo harus setelah tanggal penjualan.');
                 dueDateInput.focus();
                 return;
             }

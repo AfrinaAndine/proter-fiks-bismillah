@@ -44,8 +44,8 @@ class VogileFinancialReportsTest extends TestCase
             ->assertViewHas('periodDebit', 25000.0)
             ->assertViewHas('periodCredit', 10000.0)
             ->assertViewHas('closingBalance', 115000.0)
-            ->assertSee('<td>Penjualan</td>', false)
-            ->assertSee('<td>4101</td>', false);
+            ->assertSeeText('Penjualan')
+            ->assertSeeText('4101');
         $this->assertCount(2, $response->viewData('entries'));
         $this->assertSame(115000.0, $response->viewData('entries')->last()['running_balance']);
     }

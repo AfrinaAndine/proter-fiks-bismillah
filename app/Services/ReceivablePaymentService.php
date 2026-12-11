@@ -29,8 +29,17 @@ class ReceivablePaymentService
             $outstanding = max(0, (float) $sale->total - $reserved - $reservedReturns);
             $amount = (float) $data['total'];
 
-            if ($amount <= 0 || $amount > $outstanding) {
-                throw ValidationException::withMessages(['total' => 'Nominal pembayaran harus lebih dari nol dan tidak melebihi saldo piutang yang belum dibayar.']);
+            if ($amount <= 0) {
+                throw ValidationException::withMessages(['total' => 'Nominal pembayaran harus lebih besar dari 0.']);
+            }
+            if ($outstanding <= 0) {
+                throw ValidationException::withMessages(['total' => 'Tagihan sudah lunas dan tidak dapat menerima pembayaran tambahan.']);
+            }
+            if ($amount > $outstanding) {
+                throw ValidationException::withMessages([
+                    'total' => 'Nominal pembayaran melebihi sisa piutang. Sisa piutang saat ini Rp'
+                        .number_format($outstanding, 2, ',', '.').'.',
+                ]);
             }
 
             return ReceivablePayment::create([

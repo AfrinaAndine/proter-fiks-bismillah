@@ -110,8 +110,13 @@ class VerificationService
             $alreadyVerified = (float) $purchase->payments()
                 ->where('status', 'verified')->where('payment_number', '!=', $payment->getKey())->sum('total');
             $reservedReturns = (float) $purchase->returns()->whereIn('status', ['pending', 'verified'])->sum('total');
-            if ($alreadyVerified + (float) $payment->total + $reservedReturns > (float) $purchase->total) {
-                throw ValidationException::withMessages(['payment' => 'Pembayaran ini melebihi sisa utang yang masih harus dibayar.']);
+            $outstanding = max(0, (float) $purchase->total - $alreadyVerified - $reservedReturns);
+            if ((float) $payment->total > $outstanding) {
+                $message = $outstanding <= 0
+                    ? 'Tagihan sudah lunas dan tidak dapat menerima pembayaran tambahan.'
+                    : 'Nominal pembayaran melebihi sisa hutang. Sisa hutang saat ini Rp'
+                        .number_format($outstanding, 2, ',', '.').'.';
+                throw ValidationException::withMessages(['payment' => $message]);
             }
             $payment->update(['status' => 'verified', 'reviewed_by' => $reviewer->getKey(), 'reviewed_at' => now(), 'rejection_reason' => null]);
             $this->journals->postPair(
@@ -132,8 +137,13 @@ class VerificationService
             $alreadyVerified = (float) $sale->payments()
                 ->where('status', 'verified')->where('payment_number', '!=', $payment->getKey())->sum('total');
             $reservedReturns = (float) $sale->returns()->whereIn('status', ['pending', 'verified'])->sum('total');
-            if ($alreadyVerified + (float) $payment->total + $reservedReturns > (float) $sale->total) {
-                throw ValidationException::withMessages(['payment' => 'Pembayaran ini melebihi sisa piutang yang masih dapat diterima.']);
+            $outstanding = max(0, (float) $sale->total - $alreadyVerified - $reservedReturns);
+            if ((float) $payment->total > $outstanding) {
+                $message = $outstanding <= 0
+                    ? 'Tagihan sudah lunas dan tidak dapat menerima pembayaran tambahan.'
+                    : 'Nominal pembayaran melebihi sisa piutang. Sisa piutang saat ini Rp'
+                        .number_format($outstanding, 2, ',', '.').'.';
+                throw ValidationException::withMessages(['payment' => $message]);
             }
             $payment->update(['status' => 'verified', 'reviewed_by' => $reviewer->getKey(), 'reviewed_at' => now(), 'rejection_reason' => null]);
             $this->journals->postPair(

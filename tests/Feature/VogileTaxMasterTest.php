@@ -75,6 +75,43 @@ class VogileTaxMasterTest extends TestCase
         $this->actingAs($this->makeUser('Sales', 'tax.forbidden'))->get(route('taxes.index'))->assertForbidden();
     }
 
+    public function test_tax_master_accepts_zero_and_one_hundred_and_rejects_rates_outside_the_range(): void
+    {
+        $admin = $this->makeUser('Admin Pembelian', 'tax-rate-boundaries');
+
+        foreach ([
+            ['code' => 'TEST-RATE-ZERO', 'name' => 'Tarif Nol', 'rate' => 0],
+            ['code' => 'TEST-RATE-100', 'name' => 'Tarif Seratus', 'rate' => 100],
+        ] as $taxData) {
+            $this->actingAs($admin)->post(route('taxes.store'), [
+                ...$taxData,
+                'description' => 'Uji batas tarif',
+                'is_active' => '1',
+            ])->assertRedirect(route('taxes.index'));
+
+            $this->assertSame(
+                number_format($taxData['rate'], 2, '.', ''),
+                Tax::query()->where('code', $taxData['code'])->value('rate')
+            );
+        }
+
+        foreach ([
+            ['code' => 'TEST-RATE-NEGATIVE', 'rate' => -0.01],
+            ['code' => 'TEST-RATE-OVER', 'rate' => 100.01],
+        ] as $taxData) {
+            $this->actingAs($admin)->from(route('taxes.create'))
+                ->post(route('taxes.store'), [
+                    'code' => $taxData['code'],
+                    'name' => 'Tarif Tidak Valid',
+                    'rate' => $taxData['rate'],
+                    'description' => 'Uji batas tarif',
+                    'is_active' => '1',
+                ])
+                ->assertRedirect(route('taxes.create'))
+                ->assertSessionHasErrors('rate');
+        }
+    }
+
     public function test_product_categories_and_tax_relation_are_saved_and_rate_changes_do_not_rewrite_history(): void
     {
         $admin = $this->makeUser('Admin Pembelian', 'tax.products');

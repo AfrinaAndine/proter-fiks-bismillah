@@ -91,6 +91,7 @@
                 lang="id"
                 name="transaction_date"
                 value="{{ old('transaction_date', now()->toDateString()) }}"
+                max="{{ now()->toDateString() }}"
                 required
             >
         </label>
@@ -520,6 +521,28 @@
     const paymentTypeSelect = document.querySelector('select[name="payment_type"]');
     const transactionDateInput = document.querySelector('input[name="transaction_date"]');
 
+    function nextDate(value) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return '';
+        const [year, month, day] = value.split('-').map(Number);
+        return new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
+    }
+
+    function syncDueDateMinimum(clearInvalidDueDate = false) {
+        const minimum = nextDate(transactionDateInput.value);
+        if (!minimum) {
+            dueDateInput.removeAttribute('min');
+            return;
+        }
+
+        dueDateInput.min = minimum;
+        if (clearInvalidDueDate && dueDateInput.value && dueDateInput.value < minimum) {
+            dueDateInput.value = '';
+        }
+    }
+
+    transactionDateInput.addEventListener('change', () => syncDueDateMinimum(true));
+    syncDueDateMinimum(true);
+
     const round2 = (value) => Math.round(value * 100) / 100;
 
     const normalizeRate = (value) => Math.max(0, Math.min(100, Number(value || 0)));
@@ -856,6 +879,8 @@
         if (data.due_date) {
             dueDateInput.value = data.due_date;
         }
+
+        syncDueDateMinimum(true);
 
         if (data.payment_type) {
             paymentTypeSelect.value = data.payment_type;

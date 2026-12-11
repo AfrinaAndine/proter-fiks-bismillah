@@ -11,13 +11,21 @@ class StorePurchaseReturnRequest extends FormRequest
     {
         return [
             'purchase_invoice_number' => ['required', 'exists:purchases,invoice_number'],
-            'transaction_date' => ['required', 'date'],
+            'transaction_date' => ['required', 'date', 'before_or_equal:today'],
             'reason' => ['required', 'string', 'max:1000'],
             // Faktur retur dari pemasok bersifat opsional, mengikuti upload dokumen pembelian.
             'return_invoice_file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:10240'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_code' => ['required', 'exists:products,code', 'distinct'],
             'items.*.quantity' => ['required', 'numeric', 'gt:0'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'transaction_date.before_or_equal' => 'Tanggal transaksi tidak boleh melebihi tanggal hari ini.',
+            'items.*.quantity.gt' => 'Kuantitas harus lebih besar dari 0.',
         ];
     }
 }

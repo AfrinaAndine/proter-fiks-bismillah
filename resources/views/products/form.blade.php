@@ -265,6 +265,7 @@
 
                     <input
                         type="number"
+                        id="opening-stock-quantity"
                         name="opening_stock_quantity"
                         min="0"
                         step="1"
@@ -283,6 +284,7 @@
                     <input
                         type="date"
                         lang="id"
+                        id="opening-stock-date"
                         name="opening_stock_date"
                         value="{{ old('opening_stock_date') }}"
                     >
@@ -436,6 +438,29 @@ document.addEventListener('DOMContentLoaded', function () {
     setupCurrencyInput('unit_price_display', 'unit_price', 2);
 
     setupCurrencyInput('opening_unit_cost_display', 'opening_unit_cost', 6);
+
+    const openingStockQuantity = document.getElementById('opening-stock-quantity');
+    const openingStockDate = document.getElementById('opening-stock-date');
+    const openingUnitCostDisplay = document.getElementById('opening_unit_cost_display');
+    const today = @json(now()->toDateString());
+
+    if (openingStockQuantity && openingStockDate) {
+        const updateOpeningStockDateConstraints = function () {
+            const hasOpeningStock = Number(openingStockQuantity.value) > 0;
+            openingStockDate.required = hasOpeningStock;
+            if (hasOpeningStock) {
+                openingStockDate.max = today;
+            } else {
+                openingStockDate.removeAttribute('max');
+            }
+            if (openingUnitCostDisplay) {
+                openingUnitCostDisplay.required = hasOpeningStock;
+            }
+        };
+
+        openingStockQuantity.addEventListener('input', updateOpeningStockDateConstraints);
+        updateOpeningStockDateConstraints();
+    }
 
     document.getElementById('product-form').addEventListener('submit', function () {
 

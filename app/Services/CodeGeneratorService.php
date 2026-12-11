@@ -23,18 +23,6 @@ class CodeGeneratorService
         'employee' => 'KY-',
     ];
 
-    public const DIGITS = 20;
-
-    public static function prefixes(): array
-    {
-        return self::PREFIXES;
-    }
-
-    public static function format(string $prefix, string|int $number): string
-    {
-        return $prefix.str_pad((string) $number, self::DIGITS, '0', STR_PAD_LEFT);
-    }
-
     /** Membentuk prefix + nomor urut dengan counter yang dikunci dalam transaksi. */
     public function next(string $type): string
     {
@@ -61,8 +49,7 @@ class CodeGeneratorService
 
             $sequence->increment('next_value');
 
-            // Format resmi: prefix + 20 digit nomor urut, contoh PJ-00000000000000000001.
-            return self::format($prefix, $number);
+            return $prefix.$number;
         });
     }
 
