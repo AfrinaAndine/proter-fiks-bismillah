@@ -258,7 +258,7 @@ class VogileItemLevelPurchaseTaxTest extends TestCase
 
         foreach ([0, -0.01] as $index => $invalidPrice) {
             $this->actingAs($buyer)->from(route('products.create'))
-                ->post(route('products.store'), [
+                ->post(route('products.store'), [ 'unit' => 'PCS',
                     'name' => 'Harga Produk Tidak Valid '.$index,
                     'category' => 'Food',
                     'unit_price' => $invalidPrice,
@@ -269,7 +269,7 @@ class VogileItemLevelPurchaseTaxTest extends TestCase
                 ->assertSessionHasErrors('unit_price');
         }
 
-        $this->actingAs($buyer)->post(route('products.store'), [
+        $this->actingAs($buyer)->post(route('products.store'), [ 'unit' => 'PCS',
             'name' => 'Produk Tarif Pajak Seratus',
             'category' => 'Food',
             'unit_price' => 1000,

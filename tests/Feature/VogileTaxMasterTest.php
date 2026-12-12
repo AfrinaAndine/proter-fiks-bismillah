@@ -64,7 +64,7 @@ class VogileTaxMasterTest extends TestCase
         $this->actingAs($admin)->get(route('products.create'))->assertOk()->assertDontSee('PPN-12');
 
         $this->actingAs($admin)->patch(route('taxes.toggle-active', $twelve))->assertRedirect(route('taxes.index'));
-        $this->actingAs($admin)->post(route('products.store'), [
+        $this->actingAs($admin)->post(route('products.store'), [ 'unit' => 'PCS',
             'name' => 'Barang Pemakai Pajak', 'category' => 'Food', 'unit_price' => 1000, 'opening_stock_quantity' => 0, 'tax_id' => $tax->id,
         ])->assertRedirect(route('products.index'));
         $this->actingAs($admin)->delete(route('taxes.destroy', $tax))->assertSessionHasErrors('tax');
@@ -147,7 +147,7 @@ class VogileTaxMasterTest extends TestCase
         $this->assertSame('11.00', $purchase->details->first()->fresh()->tax_rate);
         $this->assertSame('110.00', $purchase->details->first()->fresh()->tax_amount);
 
-        $this->actingAs($admin)->post(route('products.store'), [
+        $this->actingAs($admin)->post(route('products.store'), [ 'unit' => 'PCS',
             'name' => 'Kategori Salah', 'category' => 'Kemasan', 'unit_price' => 1000, 'opening_stock_quantity' => 0,
         ])->assertSessionHasErrors('category');
     }

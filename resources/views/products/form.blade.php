@@ -165,10 +165,11 @@
             <label>
                 Kategori Barang
                 <select name="category" required>
+                    <option value="" @selected(old('category', $product->category) === null || old('category', $product->category) === '')>-- Pilih Kategori --</option>
                     @foreach(['Food', 'Non Food', 'Oreka'] as $category)
                         <option
                             value="{{ $category }}"
-                            @selected(old('category', $product->category ?? 'Food') === $category)
+                            @selected(old('category', $product->category) === $category)
                         >
                             {{ $category }}
                         </option>
@@ -267,10 +268,8 @@
                         type="number"
                         id="opening-stock-quantity"
                         name="opening_stock_quantity"
-                        min="0"
-                        step="1"
+                        step="any"
                         value="{{ old('opening_stock_quantity', '0') }}"
-                        required
                     >
 
                     @error('opening_stock_quantity')
@@ -447,14 +446,10 @@ document.addEventListener('DOMContentLoaded', function () {
     if (openingStockQuantity && openingStockDate) {
         const updateOpeningStockDateConstraints = function () {
             const hasOpeningStock = Number(openingStockQuantity.value) > 0;
-            openingStockDate.required = hasOpeningStock;
             if (hasOpeningStock) {
                 openingStockDate.max = today;
             } else {
                 openingStockDate.removeAttribute('max');
-            }
-            if (openingUnitCostDisplay) {
-                openingUnitCostDisplay.required = hasOpeningStock;
             }
         };
 

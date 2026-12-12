@@ -17,6 +17,11 @@ class StoreProductRequest extends FormRequest
         if ($this->has('tax_rate') && ($this->input('tax_rate') === null || $this->input('tax_rate') === '')) {
             $this->merge(['tax_rate' => 0]);
         }
+
+        // Jumlah stok awal bersifat opsional: kosong dianggap 0.
+        if ($this->isMethod('post') && ($this->input('opening_stock_quantity') === null || $this->input('opening_stock_quantity') === '')) {
+            $this->merge(['opening_stock_quantity' => 0]);
+        }
     }
 
     public function rules(): array
@@ -24,7 +29,7 @@ class StoreProductRequest extends FormRequest
         $rules = [
             'name' => ['required', 'string', 'max:255'],
             'category' => ['required', Rule::in(['Food', 'Non Food', 'Oreka'])],
-            'unit' => ['nullable', 'string', 'max:40'],
+            'unit' => ['required', 'string', 'max:40'],
             'unit_price' => ['required', 'numeric', 'gt:0'],
             'is_taxable' => ['nullable', 'boolean'],
             'tax_id' => ['nullable', 'integer', Rule::exists('taxes', 'id')->where('is_active', true)],
@@ -52,10 +57,16 @@ class StoreProductRequest extends FormRequest
     {
         return [
             'unit_price.gt' => 'Harga harus lebih besar dari 0.',
-            'opening_stock_quantity.gte' => 'Stok awal tidak boleh bernilai negatif.',
+            'name.required' => 'Nama barang harus diisi.',
+            'category.required' => 'Kategori barang harus dipilih.',
+            'unit.required' => 'Kolom satuan barang harus diisi.',
+            'opening_stock_quantity.numeric' => 'Jumlah satuan harus berupa angka.',
+            'opening_stock_quantity.gte' => 'Jumlah satuan tidak boleh kurang dari 0.',
+            'opening_stock_date.date' => 'Tanggal stok awal tidak valid.',
+            'opening_unit_cost.numeric' => 'Harga perolehan harus berupa angka.',
             'opening_stock_date.before_or_equal' => 'Tanggal stok awal tidak boleh melebihi tanggal hari ini.',
-            'opening_stock_date.required' => 'Tanggal saldo awal wajib diisi jika jumlah stok awal lebih dari nol.',
-            'opening_unit_cost.gte' => 'Biaya stok awal tidak boleh bernilai negatif.',
+            'opening_stock_date.required' => 'Tanggal stok awal harus diisi jika ada stok awal.',
+            'opening_unit_cost.gte' => 'Harga perolehan harus lebih besar sama dengan 0.',
             'opening_unit_cost.required' => 'Harga perolehan awal per unit wajib diisi jika jumlah stok awal lebih dari nol.',
             'is_taxable.boolean' => 'Status PPN barang harus dipilih antara Kena PPN atau Non-PPN.',
             'category.in' => 'Kategori barang harus dipilih dari Food, Non Food, atau Oreka.',
