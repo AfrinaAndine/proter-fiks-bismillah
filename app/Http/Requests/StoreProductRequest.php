@@ -32,7 +32,19 @@ class StoreProductRequest extends FormRequest
             'unit' => ['required', 'string', 'max:40'],
             'unit_price' => ['required', 'numeric', 'gt:0'],
             'is_taxable' => ['nullable', 'boolean'],
-            'tax_id' => ['nullable', 'integer', Rule::exists('taxes', 'id')->where('is_active', true)],
+            'tax_id' => [
+                'required',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if ($value === 'non_ppn') {
+                        return;
+                    }
+                    $exists = ctype_digit((string) $value)
+                        && \App\Models\Tax::query()->whereKey($value)->where('is_active', true)->exists();
+                    if (! $exists) {
+                        $fail('Pajak yang dipilih tidak tersedia atau nonaktif.');
+                    }
+                },
+            ],
             'tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
         ];
 
@@ -70,7 +82,7 @@ class StoreProductRequest extends FormRequest
             'opening_unit_cost.required' => 'Harga perolehan awal per unit wajib diisi jika jumlah stok awal lebih dari nol.',
             'is_taxable.boolean' => 'Status PPN barang harus dipilih antara Kena PPN atau Non-PPN.',
             'category.in' => 'Kategori barang harus dipilih dari Food, Non Food, atau Oreka.',
-            'tax_id.exists' => 'Pajak yang dipilih tidak tersedia atau nonaktif.',
+            'tax_id.required' => 'Pajak harus dipilih.',
             'tax_rate.numeric' => 'Tarif PPN harus berupa angka.',
             'tax_rate.min' => 'Tarif PPN tidak boleh kurang dari 0%.',
             'tax_rate.max' => 'Tarif PPN tidak boleh melebihi 100%.',

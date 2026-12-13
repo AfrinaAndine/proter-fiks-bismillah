@@ -147,7 +147,7 @@ class VogileTaxMasterTest extends TestCase
         $this->assertSame('11.00', $purchase->details->first()->fresh()->tax_rate);
         $this->assertSame('110.00', $purchase->details->first()->fresh()->tax_amount);
 
-        $this->actingAs($admin)->post(route('products.store'), [ 'unit' => 'PCS',
+        $this->actingAs($admin)->post(route('products.store'), [ 'tax_id' => 'non_ppn', 'unit' => 'PCS',
             'name' => 'Kategori Salah', 'category' => 'Kemasan', 'unit_price' => 1000, 'opening_stock_quantity' => 0,
         ])->assertSessionHasErrors('category');
     }
@@ -166,7 +166,7 @@ class VogileTaxMasterTest extends TestCase
         $this->assertSame('11.00', $product->tax_rate);
 
         $this->actingAs($admin)->put(route('products.update', $product), [
-            'name' => $product->name, 'category' => 'Food', 'unit' => 'PCS', 'unit_price' => 1000, 'tax_id' => '',
+            'name' => $product->name, 'category' => 'Food', 'unit' => 'PCS', 'unit_price' => 1000, 'tax_id' => 'non_ppn',
         ])->assertRedirect(route('products.index'));
 
         $product->refresh();
@@ -177,11 +177,18 @@ class VogileTaxMasterTest extends TestCase
         // Data lama dapat memiliki tax_id kosong tetapi tarif 11% tersisa.
         $product->update(['tax_rate' => 11, 'is_taxable' => true]);
         $this->actingAs($admin)->put(route('products.update', $product), [
-            'name' => $product->name, 'category' => 'Food', 'unit' => 'PCS', 'unit_price' => 1000, 'tax_id' => '',
+            'name' => $product->name, 'category' => 'Food', 'unit' => 'PCS', 'unit_price' => 1000, 'tax_id' => 'non_ppn',
         ])->assertRedirect(route('products.index'));
 
         $this->assertSame('0.00', $product->fresh()->tax_rate);
         $this->actingAs($admin)->get(route('products.index'))->assertSee('Non-PPN 0%');
+
+        // Pajak tidak dipilih (kosong) ditolak dengan pesan "Pajak harus dipilih."
+        $this->actingAs($admin)->post(route('products.store'), [
+            'name' => 'Barang Tanpa Pilihan Pajak', 'category' => 'Food', 'unit' => 'PCS', 'unit_price' => 1000,
+            'opening_stock_quantity' => 0, 'tax_id' => '',
+        ])->assertSessionHasErrors(['tax_id' => 'Pajak harus dipilih.']);
+        $this->assertDatabaseMissing('products', ['name' => 'Barang Tanpa Pilihan Pajak']);
     }
 
     public function test_mixed_tax_purchase_and_return_preserve_tax_ids_and_balanced_journals(): void

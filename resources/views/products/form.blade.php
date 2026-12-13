@@ -227,14 +227,18 @@
             <label>
                 Pengaturan Pajak / PPN
 
+                @php
+                    $selectedTax = (string) old('tax_id', $product->exists ? ($product->tax_id ?? 'non_ppn') : $product->tax_id);
+                @endphp
                 <select name="tax_id">
-                    <option value="">Non-PPN / Tanpa Pajak</option>
+                    <option value="" @selected($selectedTax === '')>-- Pilih Pajak --</option>
+                    <option value="non_ppn" data-rate="0" @selected($selectedTax === 'non_ppn')>Non-PPN / Tanpa Pajak</option>
 
                     @foreach($taxes as $tax)
                         <option
                             value="{{ $tax->id }}"
                             data-rate="{{ $tax->rate }}"
-                            @selected((string) old('tax_id', $product->tax_id) === (string) $tax->id)
+                            @selected($selectedTax === (string) $tax->id)
                         >
                             {{ $tax->name }}
                             ({{ rtrim(rtrim(number_format((float) $tax->rate, 2, ',', '.'), '0'), ',') }}%)

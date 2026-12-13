@@ -232,7 +232,7 @@ class VogileItemLevelPurchaseTaxTest extends TestCase
     public function test_product_tax_rate_blank_is_zero_and_out_of_range_values_are_rejected(): void
     {
         $buyer = $this->makeUser('Admin Pembelian', 'dynamic-tax-validation');
-        $payload = [
+        $payload = [ 'tax_id' => 'non_ppn',
             'name' => 'Validasi Tarif PPN',
             'category' => 'Oreka',
             'unit' => 'PCS',
@@ -258,7 +258,7 @@ class VogileItemLevelPurchaseTaxTest extends TestCase
 
         foreach ([0, -0.01] as $index => $invalidPrice) {
             $this->actingAs($buyer)->from(route('products.create'))
-                ->post(route('products.store'), [ 'unit' => 'PCS',
+                ->post(route('products.store'), [ 'tax_id' => 'non_ppn', 'unit' => 'PCS',
                     'name' => 'Harga Produk Tidak Valid '.$index,
                     'category' => 'Food',
                     'unit_price' => $invalidPrice,
@@ -269,7 +269,7 @@ class VogileItemLevelPurchaseTaxTest extends TestCase
                 ->assertSessionHasErrors('unit_price');
         }
 
-        $this->actingAs($buyer)->post(route('products.store'), [ 'unit' => 'PCS',
+        $this->actingAs($buyer)->post(route('products.store'), [ 'tax_id' => 'non_ppn', 'unit' => 'PCS',
             'name' => 'Produk Tarif Pajak Seratus',
             'category' => 'Food',
             'unit_price' => 1000,
@@ -305,7 +305,7 @@ class VogileItemLevelPurchaseTaxTest extends TestCase
     public function test_product_tax_rate_can_be_created_updated_and_displayed(): void
     {
         $buyer = $this->makeUser('Admin Pembelian', 'tax-master-buyer');
-        $payload = [
+        $payload = [ 'tax_id' => 'non_ppn',
             'name' => 'Barang Status PPN',
             'category' => 'Oreka',
             'unit' => 'PCS',
