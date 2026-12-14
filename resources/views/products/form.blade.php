@@ -165,10 +165,11 @@
             <label>
                 Kategori Barang
                 <select name="category" required>
+                    <option value="" @selected(old('category', $product->category) === null || old('category', $product->category) === '')>-- Pilih Kategori --</option>
                     @foreach(['Food', 'Non Food', 'Oreka'] as $category)
                         <option
                             value="{{ $category }}"
-                            @selected(old('category', $product->category ?? 'Food') === $category)
+                            @selected(old('category', $product->category) === $category)
                         >
                             {{ $category }}
                         </option>
@@ -226,14 +227,18 @@
             <label>
                 Pengaturan Pajak / PPN
 
+                @php
+                    $selectedTax = (string) old('tax_id', $product->exists ? ($product->tax_id ?? 'non_ppn') : $product->tax_id);
+                @endphp
                 <select name="tax_id">
-                    <option value="">Non-PPN / Tanpa Pajak</option>
+                    <option value="" @selected($selectedTax === '')>-- Pilih Pajak --</option>
+                    <option value="non_ppn" data-rate="0" @selected($selectedTax === 'non_ppn')>Non-PPN / Tanpa Pajak</option>
 
                     @foreach($taxes as $tax)
                         <option
                             value="{{ $tax->id }}"
                             data-rate="{{ $tax->rate }}"
-                            @selected((string) old('tax_id', $product->tax_id) === (string) $tax->id)
+                            @selected($selectedTax === (string) $tax->id)
                         >
                             {{ $tax->name }}
                             ({{ rtrim(rtrim(number_format((float) $tax->rate, 2, ',', '.'), '0'), ',') }}%)
@@ -265,11 +270,10 @@
 
                     <input
                         type="number"
+                        id="opening-stock-quantity"
                         name="opening_stock_quantity"
-                        min="0"
-                        step="1"
+                        step="any"
                         value="{{ old('opening_stock_quantity', '0') }}"
-                        required
                     >
 
                     @error('opening_stock_quantity')
@@ -283,6 +287,7 @@
                     <input
                         type="date"
                         lang="id"
+                        id="opening-stock-date"
                         name="opening_stock_date"
                         value="{{ old('opening_stock_date') }}"
                     >
@@ -436,6 +441,25 @@ document.addEventListener('DOMContentLoaded', function () {
     setupCurrencyInput('unit_price_display', 'unit_price', 2);
 
     setupCurrencyInput('opening_unit_cost_display', 'opening_unit_cost', 6);
+
+    const openingStockQuantity = document.getElementById('opening-stock-quantity');
+    const openingStockDate = document.getElementById('opening-stock-date');
+    const openingUnitCostDisplay = document.getElementById('opening_unit_cost_display');
+    const today = @json(now()->toDateString());
+
+    if (openingStockQuantity && openingStockDate) {
+        const updateOpeningStockDateConstraints = function () {
+            const hasOpeningStock = Number(openingStockQuantity.value) > 0;
+            if (hasOpeningStock) {
+                openingStockDate.max = today;
+            } else {
+                openingStockDate.removeAttribute('max');
+            }
+        };
+
+        openingStockQuantity.addEventListener('input', updateOpeningStockDateConstraints);
+        updateOpeningStockDateConstraints();
+    }
 
     document.getElementById('product-form').addEventListener('submit', function () {
 

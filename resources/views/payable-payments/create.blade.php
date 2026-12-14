@@ -151,6 +151,7 @@
                 lang="id"
                 name="transaction_date"
                 value="{{ old('transaction_date', now()->toDateString()) }}"
+                max="{{ now()->toDateString() }}"
                 required
             >
 

@@ -18,9 +18,17 @@ class StorePayablePaymentRequest extends FormRequest
 
         return [
             'purchase_invoice_number' => ['required', 'exists:purchases,invoice_number'],
-            'transaction_date' => ['required', 'date'],
+            'transaction_date' => ['required', 'date', 'before_or_equal:today'],
             'payment_method' => ['required', 'string', Rule::in($configuredMethods)],
             'total' => ['required', 'numeric', 'gt:0'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'transaction_date.before_or_equal' => 'Tanggal transaksi tidak boleh melebihi tanggal hari ini.',
+            'total.gt' => 'Nominal pembayaran harus lebih besar dari 0.',
         ];
     }
 }

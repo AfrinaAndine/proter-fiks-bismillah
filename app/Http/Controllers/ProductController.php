@@ -225,6 +225,15 @@ class ProductController extends Controller
      */
     private function resolveTaxAttributes(array $data): array
     {
+        if (($data['tax_id'] ?? null) === 'non_ppn') {
+            // Non-PPN dipilih secara eksplisit di form.
+            $data['tax_id'] = null;
+            $data['tax_rate'] = 0;
+            $data['is_taxable'] = false;
+
+            return $data;
+        }
+
         if (empty($data['tax_id'])) {
             $data['tax_id'] = null;
 

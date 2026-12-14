@@ -27,9 +27,23 @@ class PayablePaymentService
     /** Fungsi validasiNominal() dari class diagram. */
     public function validasiNominal(Purchase $purchase, float $amount): void
     {
-        if ($amount <= 0 || $amount > $this->cekSaldoHutang($purchase)) {
+        if ($amount <= 0) {
             throw ValidationException::withMessages([
-                'total' => 'Nominal pembayaran harus lebih dari nol dan tidak melebihi saldo utang.',
+                'total' => 'Nominal pembayaran harus lebih besar dari 0.',
+            ]);
+        }
+
+        $outstanding = $this->cekSaldoHutang($purchase);
+        if ($outstanding <= 0) {
+            throw ValidationException::withMessages([
+                'total' => 'Tagihan sudah lunas dan tidak dapat menerima pembayaran tambahan.',
+            ]);
+        }
+
+        if ($amount > $outstanding) {
+            throw ValidationException::withMessages([
+                'total' => 'Nominal pembayaran melebihi sisa hutang. Sisa hutang saat ini Rp'
+                    .number_format($outstanding, 2, ',', '.').'.',
             ]);
         }
     }
@@ -45,12 +59,7 @@ class PayablePaymentService
             if ($purchase->payment_type !== 'credit') {
                 throw ValidationException::withMessages(['purchase_invoice_number' => 'Pembelian tunai tidak memiliki saldo utang.']);
             }
-            $reserved = (float) $purchase->payments()->whereIn('status', ['pending', 'verified'])->sum('total');
-            $reservedReturns = (float) $purchase->returns()->whereIn('status', ['pending', 'verified'])->sum('total');
-            $outstanding = max(0, (float) $purchase->total - $reserved - $reservedReturns);
-            if ((float) $data['total'] <= 0 || (float) $data['total'] > $outstanding) {
-                throw ValidationException::withMessages(['total' => 'Nominal pembayaran harus lebih dari nol dan tidak melebihi saldo utang yang belum dibayar.']);
-            }
+            $this->validasiNominal($purchase, (float) $data['total']);
 
             return $this->repository->simpanPengajuan([
                 ...$data,

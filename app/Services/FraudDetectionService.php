@@ -657,7 +657,7 @@ class FraudDetectionService
                 }
 
                 if ($reviewedAt !== null && $this->isOffHours($reviewedAt)) {
-                    $events[] = 'verifikasi pada '.$row->reviewed_at->format('d/m/Y H:i');
+                    $events[] = 'verifikasi pada '.$reviewedAt->format('d/m/Y H:i');
                 }
 
                 if ($events === []) {

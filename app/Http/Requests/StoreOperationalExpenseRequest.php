@@ -24,9 +24,17 @@ class StoreOperationalExpenseRequest extends FormRequest
                     ->where('status', 'active')
                     ->whereIn('name', config('vogile_journal.expense_input_accounts', []))),
             ],
-            'transaction_date' => ['required', 'date'],
+            'transaction_date' => ['required', 'date', 'before_or_equal:today'],
             'total' => ['required', 'numeric', 'gt:0'],
             'description' => ['nullable', 'string', 'max:2000'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'transaction_date.before_or_equal' => 'Tanggal transaksi tidak boleh melebihi tanggal hari ini.',
+            'total.gt' => 'Nominal beban operasional harus lebih besar dari 0.',
         ];
     }
 }
