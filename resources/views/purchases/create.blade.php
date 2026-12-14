@@ -177,7 +177,7 @@
             >
 
             <small>
-                Opsional. Format PDF, JPG, JPEG, PNG, atau WEBP. Ukuran maksimal 5 MB.
+                Wajib diisi. Format PDF, JPG, JPEG, PNG, atau WEBP. Ukuran maksimal 5 MB.
             </small>
 
             @error('receipt_file')
