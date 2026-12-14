@@ -32,7 +32,7 @@
             <textarea name="reason" rows="2" maxlength="1000" placeholder="Contoh: barang rusak, tidak sesuai pesanan, kedaluwarsa">{{ old('reason') }}</textarea>
             @error('reason')<small class="error">{{ $message }}</small>@enderror
         </label>
-        <label class="span-2">Upload Faktur Retur Pembelian
+        <label class="span-2">Upload Faktur Retur Pembelian <span style="color: #dc2626;">*</span>
             <input type="file" id="return-invoice-file" name="return_invoice_file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png">
             <small class="field-hint">Unggah faktur retur dari pemasok. Wajib diisi. Format PDF, JPG, JPEG, atau PNG; ukuran maksimal 5 MB.</small>
             @error('return_invoice_file')<small class="error">{{ $message }}</small>@enderror

@@ -20,8 +20,8 @@ class StorePurchaseRequest extends FormRequest
             'due_date' => ['nullable', 'date', 'after:transaction_date'],
             'shipping_cost' => ['nullable', 'numeric', 'gte:0'],
             'purchase_discount' => ['nullable', 'numeric', 'gte:0'],
-            // Dokumen struk/faktur pemasok; bersifat opsional agar alur pembelian lama tetap dapat digunakan.
-            'receipt_file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:10240'],
+            // Dokumen struk/faktur pemasok wajib diunggah sebelum menyimpan transaksi.
+            'receipt_file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:10240'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_code' => ['required', 'exists:products,code', 'distinct'],
             'items.*.quantity' => ['required', 'numeric', 'gt:0'],
@@ -39,6 +39,7 @@ class StorePurchaseRequest extends FormRequest
             'due_date.after' => 'Tanggal jatuh tempo harus lebih besar dari tanggal transaksi.',
             'shipping_cost.gte' => 'Ongkir tidak boleh bernilai negatif.',
             'purchase_discount.gte' => 'Diskon tidak boleh bernilai negatif.',
+            'receipt_file.required' => 'Bukti transaksi/struk wajib diunggah sebelum menyimpan transaksi.',
             'items.*.quantity.gt' => 'Kuantitas harus lebih besar dari 0.',
             'items.*.unit_price.gt' => 'Harga harus lebih besar dari 0.',
             'items.*.tax_rate.min' => 'Tarif pajak harus berada antara 0 sampai 100.',

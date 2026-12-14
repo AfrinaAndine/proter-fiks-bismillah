@@ -42,6 +42,7 @@ class VogileItemLevelPurchaseTaxTest extends TestCase
             'payment_type' => 'cash',
             'shipping_cost' => 200,
             'purchase_discount' => 100,
+            'receipt_file' => \Illuminate\Http\UploadedFile::fake()->create('struk.pdf', 50, 'application/pdf'),
             // Nominal client harus diabaikan; server menghitung ulang.
             'tax_amount' => 9999,
             'total' => 1,
@@ -346,6 +347,7 @@ class VogileItemLevelPurchaseTaxTest extends TestCase
             'payment_type' => 'cash',
             'shipping_cost' => 200,
             'purchase_discount' => 100,
+            'receipt_file' => \Illuminate\Http\UploadedFile::fake()->create('struk.pdf', 50, 'application/pdf'),
             'items' => [
                 ['product_code' => $taxable->getKey(), 'quantity' => 10, 'unit_price' => 100, 'is_taxable' => true],
                 ['product_code' => $nonTaxable->getKey(), 'quantity' => 50, 'unit_price' => 20, 'is_taxable' => false],
