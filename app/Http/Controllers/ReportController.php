@@ -724,9 +724,25 @@ class ReportController extends Controller
      */
     public function balanceSheet(Request $request): View
     {
-        $filters = $request->validate(['as_of' => ['nullable', 'date']]);
-        $asOf = $filters['as_of'] ?? Carbon::today()->toDateString();
-        $balances = $this->journalAccountBalances(null, $asOf);
+        $filters = $request->validate([
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+            'as_of' => ['nullable', 'date'],
+        ]);
+        // Kompatibel dengan tautan lama ?as_of=...: dipakai sebagai tanggal akhir periode.
+        $to = $filters['to'] ?? $filters['as_of'] ?? Carbon::today()->toDateString();
+        $from = $filters['from'] ?? Carbon::parse($to)->startOfYear()->toDateString();
+        $openingDate = Carbon::parse($from)->subDay()->toDateString();
+
+        // Neraca komparatif: saldo awal adalah posisi sebelum periode dimulai;
+        // saldo akhir adalah posisi kumulatif sampai tanggal akhir periode.
+        $openingBalances = $this->journalAccountBalances(null, $openingDate);
+        $closingBalances = $this->journalAccountBalances(null, $to);
+        $openingByCode = $openingBalances->keyBy('code');
+        $balances = $closingBalances->map(function (object $row) use ($openingByCode) {
+            $row->opening_balance = (float) ($openingByCode->get($row->code)?->balance ?? 0);
+            return $row;
+        });
 
         $assets = $balances->where('category', 'Aset')->values();
         $contraAssets = $balances->where('category', 'Kontra Aset')->values();
@@ -734,31 +750,54 @@ class ReportController extends Controller
         $equity = $balances->where('category', 'Ekuitas')->values();
         $contraEquity = $balances->where('category', 'Kontra Ekuitas')->values();
 
+        $calculateTotals = function (Collection $rows, string $date): array {
+            $assetRows = $rows->where('category', 'Aset');
+            $contraAssetRows = $rows->where('category', 'Kontra Aset');
+            $liabilityRows = $rows->where('category', 'Liabilitas');
+            $equityRows = $rows->where('category', 'Ekuitas');
+            $contraEquityRows = $rows->where('category', 'Kontra Ekuitas');
+
+            $totalAssets = round($this->sumAccountBalances($assetRows) - $this->sumAccountBalances($contraAssetRows), 2);
+            $totalLiabilities = $this->sumAccountBalances($liabilityRows);
+            $equityBeforeProfit = round($this->sumAccountBalances($equityRows) - $this->sumAccountBalances($contraEquityRows), 2);
+            $profitFrom = Carbon::parse($date)->startOfYear()->toDateString();
+            $profit = $this->calculateProfitAndLoss($profitFrom, $date);
+            $currentProfit = $profit['net_profit'];
+            $totalEquity = round($equityBeforeProfit + $currentProfit, 2);
+
+            return [
+                'total_assets' => $totalAssets,
+                'total_liabilities' => $totalLiabilities,
+                'current_profit' => $currentProfit,
+                'current_profit_is_before_tax' => ! ($profit['tax_recorded'] ?? false),
+                'total_equity' => $totalEquity,
+                'total_liabilities_and_equity' => round($totalLiabilities + $totalEquity, 2),
+            ];
+        };
+
+        $openingTotals = $calculateTotals($openingBalances, $openingDate);
+        $closingTotals = $calculateTotals($closingBalances, $to);
         $totalAssetsBeforeContra = $this->sumAccountBalances($assets);
         $totalContraAssets = $this->sumAccountBalances($contraAssets);
-        $totalAssets = round($totalAssetsBeforeContra - $totalContraAssets, 2);
-        $totalLiabilities = $this->sumAccountBalances($liabilities);
+        $totalAssets = $closingTotals['total_assets'];
+        $totalLiabilities = $closingTotals['total_liabilities'];
         $totalEquityBeforeContra = $this->sumAccountBalances($equity);
         $totalContraEquity = $this->sumAccountBalances($contraEquity);
         $totalEquityBeforeCurrentProfit = round($totalEquityBeforeContra - $totalContraEquity, 2);
-
-        $yearStart = Carbon::parse($asOf)->startOfYear()->toDateString();
-        $yearProfitAndLoss = $this->calculateProfitAndLoss($yearStart, $asOf);
-        $currentYearProfit = $yearProfitAndLoss['net_profit'];
-        $currentYearProfitIsBeforeTax = ! ($yearProfitAndLoss['tax_recorded'] ?? false);
-        $totalEquity = round($totalEquityBeforeCurrentProfit + $currentYearProfit, 2);
-        $totalLiabilitiesAndEquity = round($totalLiabilities + $totalEquity, 2);
+        $currentYearProfit = $closingTotals['current_profit'];
+        $currentYearProfitIsBeforeTax = $closingTotals['current_profit_is_before_tax'];
+        $totalEquity = $closingTotals['total_equity'];
+        $totalLiabilitiesAndEquity = $closingTotals['total_liabilities_and_equity'];
         $difference = round($totalAssets - $totalLiabilitiesAndEquity, 2);
         $isBalanced = abs($difference) < 0.01;
 
-        // Rekonsiliasi nilai persediaan FIFO dengan akun kontrol Persediaan
-        // pada buku besar. Layer saldo awal di Master Barang tidak otomatis
-        // diberi akun lawan karena akun lawan saldo awal belum ditetapkan.
-        $inventoryAccount = ChartOfAccount::query()
-            ->where('name', 'Persediaan Barang Dagang')
-            ->first();
+        $openingDifference = round($openingTotals['total_assets'] - $openingTotals['total_liabilities_and_equity'], 2);
+        $openingIsBalanced = abs($openingDifference) < 0.01;
+
+        // Rekonsiliasi FIFO ditampilkan untuk posisi akhir periode.
+        $inventoryAccount = ChartOfAccount::query()->where('name', 'Persediaan Barang Dagang')->first();
         $inventoryControlBalance = $inventoryAccount
-            ? (float) ($balances->firstWhere('code', $inventoryAccount->code)?->balance ?? 0)
+            ? (float) ($closingBalances->firstWhere('code', $inventoryAccount->code)?->balance ?? 0)
             : 0.0;
         $fifoInventoryValue = (float) InventoryLayer::query()
             ->selectRaw('COALESCE(SUM(remaining_quantity * COALESCE(unit_cost, 0)), 0) as total_value')
@@ -766,16 +805,16 @@ class ReportController extends Controller
         $inventoryDifference = round($fifoInventoryValue - $inventoryControlBalance, 2);
         $inventoryReconciled = $inventoryAccount !== null && abs($inventoryDifference) < 0.01;
 
-        // Neraca hanya berisi jurnal sampai tanggal laporan. Jika kosong, beri tahu
-        // tanggal jurnal pertama supaya pengguna tahu harus memilih tanggal berapa.
-        $hasJournalUntilAsOf = JournalEntry::query()->whereDate('entry_date', '<=', $asOf)->exists();
+        $hasJournalUntilAsOf = JournalEntry::query()->whereDate('entry_date', '<=', $to)->exists();
         $firstJournalDate = $hasJournalUntilAsOf ? null : JournalEntry::query()->min('entry_date');
 
-        return view('reports.balance-sheet', compact('hasJournalUntilAsOf', 'firstJournalDate',
-            'filters', 'asOf', 'assets', 'contraAssets', 'liabilities', 'equity', 'contraEquity',
+        return view('reports.balance-sheet', compact(
+            'filters', 'from', 'to', 'openingDate', 'hasJournalUntilAsOf', 'firstJournalDate',
+            'assets', 'contraAssets', 'liabilities', 'equity', 'contraEquity',
             'totalAssetsBeforeContra', 'totalContraAssets', 'totalAssets', 'totalLiabilities',
             'totalEquityBeforeContra', 'totalContraEquity', 'totalEquityBeforeCurrentProfit',
-            'currentYearProfit', 'currentYearProfitIsBeforeTax', 'totalEquity', 'totalLiabilitiesAndEquity', 'difference', 'isBalanced',
+            'currentYearProfit', 'currentYearProfitIsBeforeTax', 'totalEquity', 'totalLiabilitiesAndEquity',
+            'difference', 'isBalanced', 'openingTotals', 'openingDifference', 'openingIsBalanced',
             'inventoryControlBalance', 'fifoInventoryValue', 'inventoryDifference', 'inventoryReconciled'
         ));
     }
