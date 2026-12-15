@@ -150,6 +150,13 @@ class VogilePayablePaymentAccessAndExpenseJournalTest extends TestCase
             ->post(route('payable-payments.verify', $payment))
             ->assertRedirect();
 
+        $payment->refresh();
+        $this->assertNotNull($payment->reviewed_at);
+        $this->actingAs($owner)
+            ->get(route('payable-payments.show', $payment))
+            ->assertOk()
+            ->assertSee($payment->reviewed_at->format('d/m/Y H:i'));
+
         $this->actingAs($owner)->get(route('payable-payments.verification-index'))
             ->assertOk()
             ->assertDontSee($payment->payment_number);
@@ -163,6 +170,13 @@ class VogilePayablePaymentAccessAndExpenseJournalTest extends TestCase
         $this->assertSame('2101', $entries->firstWhere('debit', '125000.00')->account_code);
         $this->assertSame('1102', $entries->firstWhere('credit', '125000.00')->account_code);
         $this->assertEquals($entries->sum('debit'), $entries->sum('credit'));
+
+        $payment->reviewed_at = null;
+        $payment->save();
+        $this->actingAs($owner)
+            ->get(route('payable-payments.show', $payment))
+            ->assertOk()
+            ->assertSee('pada —.');
     }
 
     public function test_expense_type_automatically_selects_coa_and_posts_balanced_journal(): void
