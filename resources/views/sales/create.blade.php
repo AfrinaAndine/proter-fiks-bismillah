@@ -395,6 +395,25 @@
         return Number.isFinite(number) ? number : 0;
     }
 
+    // Memeriksa apakah input diskon merupakan angka yang valid.
+    // Input huruf atau format yang tidak valid tidak diubah menjadi nol.
+    function isValidMoneyInput(value) {
+        const text = String(value ?? '')
+            .trim()
+            .replace(/\s/g, '')
+            .replace(/Rp/gi, '');
+
+        if (!text) return true;
+
+        return (
+            /^\d+$/.test(text) ||
+            /^\d{1,3}(?:\.\d{3})+$/.test(text) ||
+            /^\d+(?:,\d{1,2})?$/.test(text) ||
+            /^\d{1,3}(?:\.\d{3})+,\d{1,2}$/.test(text) ||
+            /^\d+\.\d{1,2}$/.test(text)
+        );
+    }
+
     function formatMoney(value) {
         return new Intl.NumberFormat('id-ID', {
             minimumFractionDigits: 0,
@@ -531,7 +550,12 @@
     discountInput.addEventListener('input', recalculate);
 
     discountInput.addEventListener('focusout', () => {
-        formatInputMoney(discountInput);
+        // Format hanya jika input diskon berupa angka yang valid.
+        // Jika diisi huruf, biarkan nilainya agar Laravel dapat memvalidasi.
+        if (isValidMoneyInput(discountInput.value)) {
+            formatInputMoney(discountInput);
+        }
+
         recalculate();
     });
 
@@ -581,8 +605,12 @@
             }
         }
 
-        // Kirim nilai numerik standar ke server.
-        discountInput.value = parseMoney(discountInput.value).toFixed(2);
+        // Jika diskon valid, ubah ke angka standar untuk Laravel.
+        // Jika diskon berisi huruf atau format tidak valid,
+        // jangan ubah nilainya menjadi 0.
+        if (isValidMoneyInput(discountInput.value)) {
+            discountInput.value = parseMoney(discountInput.value).toFixed(2);
+        }
 
         root.querySelectorAll('.transaction-item-row').forEach((row) => {
             const priceInput = row.querySelector('.item-price');

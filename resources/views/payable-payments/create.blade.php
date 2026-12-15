@@ -61,6 +61,18 @@
         margin-top: 6px;
     }
 
+    /* Pesan validasi */
+    #payable-payment-form .error {
+        display: block;
+        margin-top: 6px;
+        color: #dc2626;
+        font-size: 13px;
+    }
+
+    #payable-payment-form .is-invalid {
+        border-color: #dc2626 !important;
+    }
+
     /* Tampilan responsif */
     @media (max-width: 768px) {
         #payable-payment-form .payment-form-grid {
@@ -89,6 +101,7 @@
     method="post"
     action="{{ route('payable-payments.store') }}"
     id="payable-payment-form"
+    novalidate
 >
     @csrf
 
@@ -109,6 +122,7 @@
                 name="purchase_invoice_number"
                 id="purchase-invoice-select"
                 required
+                class="@error('purchase_invoice_number') is-invalid @enderror"
             >
                 <option value="">Pilih faktur pembelian kredit</option>
 
@@ -153,6 +167,7 @@
                 value="{{ old('transaction_date', now()->toDateString()) }}"
                 max="{{ now()->toDateString() }}"
                 required
+                class="@error('transaction_date') is-invalid @enderror"
             >
 
             @error('transaction_date')
@@ -162,7 +177,6 @@
 
         {{-- Ringkasan Faktur --}}
         <div id="purchase-payment-summary" class="purchase-payment-summary" hidden>
-
             <div>
                 <span class="detail-label">Supplier</span>
                 <strong id="selected-purchase-supplier">—</strong>
@@ -177,12 +191,15 @@
                 <span class="detail-label">Sisa Utang yang Dapat Dibayar</span>
                 <strong id="selected-purchase-outstanding">—</strong>
             </div>
-
         </div>
 
         {{-- Sumber Dana --}}
         <label>Sumber Dana
-            <select name="payment_method" required>
+            <select
+                name="payment_method"
+                required
+                class="@error('payment_method') is-invalid @enderror"
+            >
                 <option value="">Pilih sumber dana</option>
 
                 @foreach($paymentMethods as $method)
@@ -216,6 +233,7 @@
                 placeholder="Contoh: 1.500.000,50"
                 value="{{ old('total') }}"
                 required
+                class="@error('total') is-invalid @enderror"
             >
 
             <input
@@ -275,15 +293,20 @@
     /*
      * Mengubah angka menjadi format Indonesia.
      * Contoh: 1500000.50 menjadi 1.500.000,50.
+     * Tanda minus tetap dipertahankan agar nilai negatif
+     * tidak berubah menjadi nilai positif.
      */
     function formatNumber(value) {
+        const negative = value.startsWith('-');
+        value = value.replace(/-/g, '');
+
         const parts = value.split(',');
 
         let integerPart = parts[0].replace(/\D/g, '');
         const decimalPart = (parts[1] || '').replace(/\D/g, '').slice(0, 2);
 
         if (!integerPart && !decimalPart) {
-            return '';
+            return negative ? '-' : '';
         }
 
         integerPart = integerPart.replace(/^0+(?=\d)/, '');
@@ -293,9 +316,11 @@
             '.'
         );
 
-        return parts.length > 1
+        const result = parts.length > 1
             ? formattedInteger + ',' + decimalPart
             : formattedInteger;
+
+        return (negative ? '-' : '') + result;
     }
 
     /*
@@ -307,7 +332,7 @@
             .replace(/\./g, '')
             .replace(',', '.');
 
-        if (!cleaned || cleaned === '.') {
+        if (!cleaned || cleaned === '.' || cleaned === '-') {
             return '';
         }
 
@@ -326,7 +351,7 @@
             return formatNumber(initial);
         }
 
-        if (/^\d+\.\d{1,2}$/.test(initial)) {
+        if (/^-?\d+\.\d{1,2}$/.test(initial)) {
             const parts = initial.split('.');
             return formatNumber(parts[0] + ',' + parts[1]);
         }
@@ -340,10 +365,13 @@
 
     /*
      * Format otomatis ketika pengguna mengetik.
+     * Huruf tidak diterima dan tanda minus tetap dipertahankan.
      */
     amountDisplay.addEventListener('input', () => {
         const start = amountDisplay.selectionStart;
         const previousLength = amountDisplay.value.length;
+
+        const negative = amountDisplay.value.trim().startsWith('-');
 
         let value = amountDisplay.value.replace(/[^\d,]/g, '');
 
@@ -355,7 +383,9 @@
                 value.slice(commaIndex + 1).replace(/,/g, '');
         }
 
-        const formatted = formatNumber(value);
+        const formatted = formatNumber(
+            (negative ? '-' : '') + value
+        );
 
         amountDisplay.value = formatted;
         amountInput.value = toStandardNumber(formatted);
@@ -400,33 +430,12 @@
 
     /*
      * Pastikan hidden input terisi sebelum dikirim.
+     * Validasi nominal dilakukan oleh Laravel.
+     * Nominal 0, negatif, maupun melebihi sisa utang
+     * tetap diteruskan ke server.
      */
-    form.addEventListener('submit', (event) => {
+    form.addEventListener('submit', () => {
         amountInput.value = toStandardNumber(amountDisplay.value);
-
-        const amount = Number(amountInput.value);
-        const option = purchaseSelect.options[purchaseSelect.selectedIndex];
-
-        if (!amountInput.value || !Number.isFinite(amount) || amount <= 0) {
-            event.preventDefault();
-            amountDisplay.setCustomValidity('Masukkan nominal pembayaran yang valid.');
-            amountDisplay.reportValidity();
-            amountDisplay.setCustomValidity('');
-            return;
-        }
-
-        if (option && option.value) {
-            const outstanding = Number(option.dataset.outstanding || 0);
-
-            if (amount > outstanding) {
-                event.preventDefault();
-                amountDisplay.setCustomValidity(
-                    'Nominal pembayaran tidak boleh melebihi sisa utang.'
-                );
-                amountDisplay.reportValidity();
-                amountDisplay.setCustomValidity('');
-            }
-        }
     });
 
 })();
