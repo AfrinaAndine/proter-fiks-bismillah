@@ -29,7 +29,7 @@ class PayablePaymentService
     {
         if ($amount <= 0 || $amount > $this->cekSaldoHutang($purchase)) {
             throw ValidationException::withMessages([
-                'total' => 'Nominal pembayaran harus lebih dari nol dan tidak melebihi saldo utang.',
+                'total' => 'Nominal pembayaran harus lebih dari nol dan tidak boleh melebihi sisa utang faktur pembelian.',
             ]);
         }
     }
@@ -49,7 +49,7 @@ class PayablePaymentService
             $reservedReturns = (float) $purchase->returns()->whereIn('status', ['pending', 'verified'])->sum('total');
             $outstanding = max(0, (float) $purchase->total - $reserved - $reservedReturns);
             if ((float) $data['total'] <= 0 || (float) $data['total'] > $outstanding) {
-                throw ValidationException::withMessages(['total' => 'Nominal pembayaran harus lebih dari nol dan tidak melebihi saldo utang yang belum dibayar.']);
+                throw ValidationException::withMessages(['total' => 'Nominal pembayaran harus lebih dari nol dan tidak boleh melebihi sisa utang faktur pembelian.']);
             }
 
             return $this->repository->simpanPengajuan([
