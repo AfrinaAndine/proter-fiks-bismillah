@@ -21,7 +21,7 @@ class StorePurchaseRequest extends FormRequest
             'shipping_cost' => ['nullable', 'numeric', 'gte:0'],
             'purchase_discount' => ['nullable', 'numeric', 'gte:0'],
             // Dokumen struk/faktur pemasok wajib diunggah sebelum menyimpan transaksi.
-            'receipt_file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:10240'],
+            'receipt_file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:5120'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_code' => ['required', 'exists:products,code', 'distinct'],
             'items.*.quantity' => ['required', 'numeric', 'gt:0'],
