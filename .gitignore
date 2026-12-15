@@ -13,3 +13,5 @@ inflector-backup/
 
 # Dependencies
 /node_modules/
+/public/storage
+.phpunit.result.cache

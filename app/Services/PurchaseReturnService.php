@@ -73,7 +73,7 @@ class PurchaseReturnService
 
                     if ((float) $item['quantity'] > $availableQuantity + 0.00001) {
                         throw ValidationException::withMessages([
-                            'items' => "Jumlah retur untuk barang {$item['product_code']} melebihi sisa kuantitas faktur atau stok FIFO yang tersedia ({$availableQuantity}).",
+                            'items' => "Jumlah retur maksimal sesuai dengan jumlah barang yang dibeli. Sisa yang dapat diretur untuk barang {$item['product_code']}: {$availableQuantity}.",
                         ]);
                     }
 

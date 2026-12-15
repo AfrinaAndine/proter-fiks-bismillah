@@ -1,4 +1,3 @@
-
 @extends('layouts.app', ['title' => auth()->user()->can('sales.verify') && ! auth()->user()->can('sales.manage') ? 'Verifikasi Penjualan' : 'Penjualan'])
 
 @section('content')

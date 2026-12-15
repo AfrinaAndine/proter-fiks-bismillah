@@ -54,6 +54,7 @@ class VogileFifoInventoryTest extends TestCase
             'payment_type' => 'cash',
             'shipping_cost' => 0,
             'purchase_discount' => 0,
+            'receipt_file' => \Illuminate\Http\UploadedFile::fake()->create('struk.pdf', 50, 'application/pdf'),
             'items' => [[
                 'product_code' => $product->getKey(),
                 'quantity' => 4,

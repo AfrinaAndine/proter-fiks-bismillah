@@ -42,6 +42,7 @@ class VogileItemLevelPurchaseTaxTest extends TestCase
             'payment_type' => 'cash',
             'shipping_cost' => 200,
             'purchase_discount' => 100,
+            'receipt_file' => \Illuminate\Http\UploadedFile::fake()->create('struk.pdf', 50, 'application/pdf'),
             // Nominal client harus diabaikan; server menghitung ulang.
             'tax_amount' => 9999,
             'total' => 1,
@@ -232,7 +233,7 @@ class VogileItemLevelPurchaseTaxTest extends TestCase
     public function test_product_tax_rate_blank_is_zero_and_out_of_range_values_are_rejected(): void
     {
         $buyer = $this->makeUser('Admin Pembelian', 'dynamic-tax-validation');
-        $payload = [
+        $payload = [ 'tax_id' => 'non_ppn',
             'name' => 'Validasi Tarif PPN',
             'category' => 'Oreka',
             'unit' => 'PCS',
@@ -250,6 +251,36 @@ class VogileItemLevelPurchaseTaxTest extends TestCase
             $this->actingAs($buyer)->put(route('products.update', $product), [...$payload, 'tax_rate' => $invalidRate])
                 ->assertSessionHasErrors('tax_rate');
         }
+    }
+
+    public function test_product_price_zero_and_negative_values_are_rejected_and_tax_rate_one_hundred_is_accepted(): void
+    {
+        $buyer = $this->makeUser('Admin Pembelian', 'product-price-boundary-validation');
+
+        foreach ([0, -0.01] as $index => $invalidPrice) {
+            $this->actingAs($buyer)->from(route('products.create'))
+                ->post(route('products.store'), [ 'tax_id' => 'non_ppn', 'unit' => 'PCS',
+                    'name' => 'Harga Produk Tidak Valid '.$index,
+                    'category' => 'Food',
+                    'unit_price' => $invalidPrice,
+                    'opening_stock_quantity' => 0,
+                    'tax_rate' => 0,
+                ])
+                ->assertRedirect(route('products.create'))
+                ->assertSessionHasErrors('unit_price');
+        }
+
+        $this->actingAs($buyer)->post(route('products.store'), [ 'tax_id' => 'non_ppn', 'unit' => 'PCS',
+            'name' => 'Produk Tarif Pajak Seratus',
+            'category' => 'Food',
+            'unit_price' => 1000,
+            'opening_stock_quantity' => 0,
+            'tax_rate' => 100,
+        ])->assertRedirect(route('products.index'));
+
+        $product = Product::query()->where('name', 'Produk Tarif Pajak Seratus')->firstOrFail();
+        $this->assertSame('100.00', $product->tax_rate);
+        $this->assertTrue($product->is_taxable);
     }
 
     public function test_missing_line_tax_flag_defaults_from_product_master(): void
@@ -275,7 +306,7 @@ class VogileItemLevelPurchaseTaxTest extends TestCase
     public function test_product_tax_rate_can_be_created_updated_and_displayed(): void
     {
         $buyer = $this->makeUser('Admin Pembelian', 'tax-master-buyer');
-        $payload = [
+        $payload = [ 'tax_id' => 'non_ppn',
             'name' => 'Barang Status PPN',
             'category' => 'Oreka',
             'unit' => 'PCS',
@@ -316,6 +347,7 @@ class VogileItemLevelPurchaseTaxTest extends TestCase
             'payment_type' => 'cash',
             'shipping_cost' => 200,
             'purchase_discount' => 100,
+            'receipt_file' => \Illuminate\Http\UploadedFile::fake()->create('struk.pdf', 50, 'application/pdf'),
             'items' => [
                 ['product_code' => $taxable->getKey(), 'quantity' => 10, 'unit_price' => 100, 'is_taxable' => true],
                 ['product_code' => $nonTaxable->getKey(), 'quantity' => 50, 'unit_price' => 20, 'is_taxable' => false],

@@ -64,7 +64,7 @@ class VogileTaxMasterTest extends TestCase
         $this->actingAs($admin)->get(route('products.create'))->assertOk()->assertDontSee('PPN-12');
 
         $this->actingAs($admin)->patch(route('taxes.toggle-active', $twelve))->assertRedirect(route('taxes.index'));
-        $this->actingAs($admin)->post(route('products.store'), [
+        $this->actingAs($admin)->post(route('products.store'), [ 'unit' => 'PCS',
             'name' => 'Barang Pemakai Pajak', 'category' => 'Food', 'unit_price' => 1000, 'opening_stock_quantity' => 0, 'tax_id' => $tax->id,
         ])->assertRedirect(route('products.index'));
         $this->actingAs($admin)->delete(route('taxes.destroy', $tax))->assertSessionHasErrors('tax');
@@ -73,6 +73,43 @@ class VogileTaxMasterTest extends TestCase
         $this->assertDatabaseMissing('taxes', ['id' => $twelve->id]);
 
         $this->actingAs($this->makeUser('Sales', 'tax.forbidden'))->get(route('taxes.index'))->assertForbidden();
+    }
+
+    public function test_tax_master_accepts_zero_and_one_hundred_and_rejects_rates_outside_the_range(): void
+    {
+        $admin = $this->makeUser('Admin Pembelian', 'tax-rate-boundaries');
+
+        foreach ([
+            ['code' => 'TEST-RATE-ZERO', 'name' => 'Tarif Nol', 'rate' => 0],
+            ['code' => 'TEST-RATE-100', 'name' => 'Tarif Seratus', 'rate' => 100],
+        ] as $taxData) {
+            $this->actingAs($admin)->post(route('taxes.store'), [
+                ...$taxData,
+                'description' => 'Uji batas tarif',
+                'is_active' => '1',
+            ])->assertRedirect(route('taxes.index'));
+
+            $this->assertSame(
+                number_format($taxData['rate'], 2, '.', ''),
+                Tax::query()->where('code', $taxData['code'])->value('rate')
+            );
+        }
+
+        foreach ([
+            ['code' => 'TEST-RATE-NEGATIVE', 'rate' => -0.01],
+            ['code' => 'TEST-RATE-OVER', 'rate' => 100.01],
+        ] as $taxData) {
+            $this->actingAs($admin)->from(route('taxes.create'))
+                ->post(route('taxes.store'), [
+                    'code' => $taxData['code'],
+                    'name' => 'Tarif Tidak Valid',
+                    'rate' => $taxData['rate'],
+                    'description' => 'Uji batas tarif',
+                    'is_active' => '1',
+                ])
+                ->assertRedirect(route('taxes.create'))
+                ->assertSessionHasErrors('rate');
+        }
     }
 
     public function test_product_categories_and_tax_relation_are_saved_and_rate_changes_do_not_rewrite_history(): void
@@ -97,6 +134,7 @@ class VogileTaxMasterTest extends TestCase
         $purchase = app(PurchaseService::class)->prosesPembelian([
             'transaction_date' => '2026-11-30', 'supplier_code' => $supplier->getKey(), 'payment_type' => 'cash',
             'shipping_cost' => 0, 'purchase_discount' => 0,
+            'receipt_file' => \Illuminate\Http\UploadedFile::fake()->create('struk.pdf', 50, 'application/pdf'),
             'items' => [['product_code' => $product->getKey(), 'quantity' => 1, 'unit_price' => 1000, 'tax_id' => $tax->id]],
         ], $admin);
         $this->assertSame($tax->id, $purchase->details->first()->tax_id);
@@ -110,7 +148,7 @@ class VogileTaxMasterTest extends TestCase
         $this->assertSame('11.00', $purchase->details->first()->fresh()->tax_rate);
         $this->assertSame('110.00', $purchase->details->first()->fresh()->tax_amount);
 
-        $this->actingAs($admin)->post(route('products.store'), [
+        $this->actingAs($admin)->post(route('products.store'), [ 'tax_id' => 'non_ppn', 'unit' => 'PCS',
             'name' => 'Kategori Salah', 'category' => 'Kemasan', 'unit_price' => 1000, 'opening_stock_quantity' => 0,
         ])->assertSessionHasErrors('category');
     }
@@ -129,7 +167,7 @@ class VogileTaxMasterTest extends TestCase
         $this->assertSame('11.00', $product->tax_rate);
 
         $this->actingAs($admin)->put(route('products.update', $product), [
-            'name' => $product->name, 'category' => 'Food', 'unit' => 'PCS', 'unit_price' => 1000, 'tax_id' => '',
+            'name' => $product->name, 'category' => 'Food', 'unit' => 'PCS', 'unit_price' => 1000, 'tax_id' => 'non_ppn',
         ])->assertRedirect(route('products.index'));
 
         $product->refresh();
@@ -140,11 +178,18 @@ class VogileTaxMasterTest extends TestCase
         // Data lama dapat memiliki tax_id kosong tetapi tarif 11% tersisa.
         $product->update(['tax_rate' => 11, 'is_taxable' => true]);
         $this->actingAs($admin)->put(route('products.update', $product), [
-            'name' => $product->name, 'category' => 'Food', 'unit' => 'PCS', 'unit_price' => 1000, 'tax_id' => '',
+            'name' => $product->name, 'category' => 'Food', 'unit' => 'PCS', 'unit_price' => 1000, 'tax_id' => 'non_ppn',
         ])->assertRedirect(route('products.index'));
 
         $this->assertSame('0.00', $product->fresh()->tax_rate);
         $this->actingAs($admin)->get(route('products.index'))->assertSee('Non-PPN 0%');
+
+        // Pajak tidak dipilih (kosong) ditolak dengan pesan "Pajak harus dipilih."
+        $this->actingAs($admin)->post(route('products.store'), [
+            'name' => 'Barang Tanpa Pilihan Pajak', 'category' => 'Food', 'unit' => 'PCS', 'unit_price' => 1000,
+            'opening_stock_quantity' => 0, 'tax_id' => '',
+        ])->assertSessionHasErrors(['tax_id' => 'Pajak harus dipilih.']);
+        $this->assertDatabaseMissing('products', ['name' => 'Barang Tanpa Pilihan Pajak']);
     }
 
     public function test_mixed_tax_purchase_and_return_preserve_tax_ids_and_balanced_journals(): void
@@ -162,6 +207,7 @@ class VogileTaxMasterTest extends TestCase
         $this->actingAs($buyer)->post(route('purchases.store'), [
             'transaction_date' => '2026-11-30', 'supplier_code' => $supplier->getKey(), 'payment_type' => 'credit',
             'shipping_cost' => 0, 'purchase_discount' => 0,
+            'receipt_file' => \Illuminate\Http\UploadedFile::fake()->create('struk.pdf', 50, 'application/pdf'),
             'items' => [
                 ['product_code' => $eleven->getKey(), 'quantity' => 1, 'unit_price' => 1000, 'tax_id' => $elevenTax->id, 'tax_rate' => 99],
                 ['product_code' => $twelve->getKey(), 'quantity' => 1, 'unit_price' => 1000, 'tax_id' => $twelveTax->id, 'tax_rate' => 12],

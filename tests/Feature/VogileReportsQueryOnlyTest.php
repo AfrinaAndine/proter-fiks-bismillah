@@ -85,9 +85,9 @@ class VogileReportsQueryOnlyTest extends TestCase
 
         $response->assertOk()
             ->assertSee('Barang Uji Stock Card')
-            ->assertSee('Kartu Stok per Barang — Metode FIFO')
+            ->assertSee('Kartu Stok per Barang')
             ->assertSee('Saldo Awal (Belum Ada Mutasi)')
-            ->assertSee('Saldo akhir berdasarkan layer FIFO')
+            ->assertSee('Saldo akhir persediaan')
             ->assertSee('Belum ada layer FIFO');
 
         $this->assertSame([], collect($queries)->filter(function (array $query): bool {

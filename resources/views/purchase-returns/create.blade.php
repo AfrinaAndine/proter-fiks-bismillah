@@ -22,16 +22,20 @@
                     </option>
                 @endforeach
             </select>
+            @error('purchase_invoice_number')<small class="error">{{ $message }}</small>@enderror
         </label>
         <label>Tanggal Retur
-            <input type="date" lang="id" name="transaction_date" value="{{ old('transaction_date', now()->toDateString()) }}" required>
+            <input type="date" lang="id" name="transaction_date" value="{{ old('transaction_date', now()->toDateString()) }}" max="{{ now()->toDateString() }}" required>
+            @error('transaction_date')<small class="error">{{ $message }}</small>@enderror
         </label>
         <label class="span-2">Alasan Retur
-            <textarea name="reason" rows="2" required maxlength="1000">{{ old('reason') }}</textarea>
+            <textarea name="reason" rows="2" maxlength="1000" placeholder="Contoh: barang rusak, tidak sesuai pesanan, kedaluwarsa">{{ old('reason') }}</textarea>
+            @error('reason')<small class="error">{{ $message }}</small>@enderror
         </label>
-        <label class="span-2">Upload Faktur Retur Pembelian (Opsional)
-            <input type="file" id="return-invoice-file" name="return_invoice_file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp">
-            <small class="field-hint">Unggah faktur retur dari pemasok. Format PDF, JPG, JPEG, PNG, atau WEBP; ukuran maksimal 10 MB.</small>
+        <label class="span-2">Upload Faktur Retur Pembelian <span style="color: #dc2626;">*</span>
+            <input type="file" id="return-invoice-file" name="return_invoice_file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png">
+            <small class="field-hint">Unggah faktur retur dari pemasok. Wajib diisi. Format PDF, JPG, JPEG, atau PNG; ukuran maksimal 5 MB.</small>
+            @error('return_invoice_file')<small class="error">{{ $message }}</small>@enderror
         </label>
     </div>
 
@@ -56,12 +60,12 @@
     <div id="return-items" class="repeat-rows">
         <div class="repeat-row return-item-row">
             <label>Barang pada Faktur
-                <select name="items[0][product_code]" class="return-product" required disabled>
+                <select name="items[0][product_code]" class="return-product" disabled>
                     <option value="">Pilih faktur terlebih dahulu</option>
                 </select>
             </label>
             <label>Jumlah Retur
-                <input type="number" name="items[0][quantity]" class="return-quantity" min="1" step="1" required disabled>
+                <input type="number" name="items[0][quantity]" class="return-quantity" step="1" disabled>
                 <small class="field-hint">Pilih barang untuk melihat batas jumlah.</small>
             </label>
             <div class="return-tax">
@@ -74,6 +78,13 @@
         </div>
     </div>
 
+    @if($errors->has('items') || $errors->has('items.*'))
+        <div class="error-summary">
+            @foreach(array_unique(array_merge($errors->get('items'), \Illuminate\Support\Arr::flatten($errors->get('items.*')))) as $message)
+                <small class="error">{{ $message }}</small>
+            @endforeach
+        </div>
+    @endif
     <div class="transaction-summary" style="margin-top:1rem">
         <div><span>Subtotal Barang Diretur</span><strong id="return-subtotal">Rp 0,00</strong></div>
         <div><span>DPP Kena PPN</span><strong id="return-dpp">Rp 0,00</strong></div>
@@ -119,12 +130,12 @@
         row.className = 'repeat-row return-item-row';
         row.innerHTML = `
             <label>Barang pada Faktur
-                <select name="items[${index}][product_code]" class="return-product" required disabled>
+                <select name="items[${index}][product_code]" class="return-product" disabled>
                     <option value="">Pilih faktur terlebih dahulu</option>
                 </select>
             </label>
             <label>Jumlah Retur
-                <input type="number" name="items[${index}][quantity]" class="return-quantity" min="1" step="1" required disabled>
+                <input type="number" name="items[${index}][quantity]" class="return-quantity" step="1" disabled>
                 <small class="field-hint">Pilih barang untuk melihat batas jumlah.</small>
             </label>
             <div class="return-tax">
@@ -202,7 +213,6 @@
 
         quantity.value = '';
         if (max) {
-            quantity.max = max;
             hint.textContent = `Maksimum yang masih dapat diretur: ${max}`;
         } else {
             quantity.removeAttribute('max');

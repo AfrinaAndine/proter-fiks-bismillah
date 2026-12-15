@@ -35,7 +35,7 @@ class VogileOpeningStockTest extends TestCase
     {
         $buyer = $this->makeUser('Admin Pembelian', 'buyer-opening-stock');
 
-        $response = $this->actingAs($buyer)->post(route('products.store'), [
+        $response = $this->actingAs($buyer)->post(route('products.store'), [ 'tax_id' => 'non_ppn', 'unit' => 'PCS',
             'name' => 'Benang Saldo Awal',
             'category' => 'Food',
             'unit_price' => 150000,
@@ -75,7 +75,7 @@ class VogileOpeningStockTest extends TestCase
         $buyer = $this->makeUser('Admin Pembelian', 'buyer-opening-validation');
 
         $this->actingAs($buyer)->from(route('products.create'))
-            ->post(route('products.store'), [
+            ->post(route('products.store'), [ 'tax_id' => 'non_ppn', 'unit' => 'PCS',
                 'name' => 'Barang Tanpa Nilai Awal',
                 'category' => 'Food',
                 'unit_price' => 150000,
@@ -89,11 +89,78 @@ class VogileOpeningStockTest extends TestCase
         $this->assertDatabaseMissing('products', ['name' => 'Barang Tanpa Nilai Awal']);
     }
 
+    public function test_future_opening_stock_date_is_rejected_when_opening_quantity_is_positive(): void
+    {
+        $buyer = $this->makeUser('Admin Pembelian', 'buyer-opening-future-date');
+
+        $this->actingAs($buyer)->from(route('products.create'))
+            ->post(route('products.store'), [ 'tax_id' => 'non_ppn', 'unit' => 'PCS',
+                'name' => 'Barang Tanggal Saldo Awal Masa Depan',
+                'category' => 'Food',
+                'unit_price' => 150000,
+                'opening_stock_quantity' => 5,
+                'opening_stock_date' => now()->addDay()->toDateString(),
+                'opening_unit_cost' => 125000,
+            ])
+            ->assertRedirect(route('products.create'))
+            ->assertSessionHasErrors('opening_stock_date');
+
+        $this->assertDatabaseMissing('products', ['name' => 'Barang Tanggal Saldo Awal Masa Depan']);
+    }
+
+    public function test_zero_opening_unit_cost_is_accepted_for_positive_opening_stock(): void
+    {
+        $buyer = $this->makeUser('Admin Pembelian', 'buyer-opening-zero-cost');
+
+        $this->actingAs($buyer)->post(route('products.store'), [ 'tax_id' => 'non_ppn', 'unit' => 'PCS',
+            'name' => 'Barang Biaya Saldo Awal Nol',
+            'category' => 'Food',
+            'unit_price' => 150000,
+            'opening_stock_quantity' => 5,
+            'opening_stock_date' => now()->toDateString(),
+            'opening_unit_cost' => 0,
+        ])->assertRedirect(route('products.index'));
+
+        $product = Product::query()->where('name', 'Barang Biaya Saldo Awal Nol')->firstOrFail();
+        $this->assertSame('5.00', $product->opening_stock_quantity);
+        $this->assertSame('0.000000', $product->opening_unit_cost);
+        $this->assertDatabaseHas('inventory_layers', [
+            'product_code' => $product->code,
+            'source_type' => 'opening',
+            'unit_cost' => 0,
+        ]);
+    }
+
+    public function test_negative_opening_stock_quantity_and_cost_are_rejected_on_their_fields(): void
+    {
+        $buyer = $this->makeUser('Admin Pembelian', 'buyer-opening-negative-values');
+        $basePayload = [ 'tax_id' => 'non_ppn', 'unit' => 'PCS',
+            'category' => 'Food',
+            'unit_price' => 150000,
+            'opening_stock_quantity' => 5,
+            'opening_stock_date' => now()->toDateString(),
+            'opening_unit_cost' => 125000,
+        ];
+
+        foreach ([
+            ['field' => 'opening_stock_quantity', 'value' => -0.01],
+            ['field' => 'opening_unit_cost', 'value' => -0.01],
+        ] as $index => $case) {
+            $payload = [...$basePayload, 'name' => 'Nilai Saldo Awal Negatif '.$index];
+            $payload[$case['field']] = $case['value'];
+
+            $this->actingAs($buyer)->from(route('products.create'))
+                ->post(route('products.store'), $payload)
+                ->assertRedirect(route('products.create'))
+                ->assertSessionHasErrors($case['field']);
+        }
+    }
+
     public function test_opening_balance_and_current_stock_cannot_be_changed_from_product_update(): void
     {
         $buyer = $this->makeUser('Admin Pembelian', 'buyer-opening-immutable');
 
-        $this->actingAs($buyer)->post(route('products.store'), [
+        $this->actingAs($buyer)->post(route('products.store'), [ 'tax_id' => 'non_ppn', 'unit' => 'PCS',
             'name' => 'Barang Stok Tetap',
             'category' => 'Food',
             'unit_price' => 150000,
@@ -104,7 +171,7 @@ class VogileOpeningStockTest extends TestCase
 
         $product = Product::query()->where('name', 'Barang Stok Tetap')->firstOrFail();
 
-        $this->actingAs($buyer)->put(route('products.update', $product), [
+        $this->actingAs($buyer)->put(route('products.update', $product), [ 'tax_id' => 'non_ppn',
             'name' => 'Barang Stok Tetap Revisi',
             'category' => 'Food',
             'unit_price' => 160000,
@@ -129,7 +196,7 @@ class VogileOpeningStockTest extends TestCase
     {
         $buyer = $this->makeUser('Admin Pembelian', 'buyer-opening-stock-card');
 
-        $this->actingAs($buyer)->post(route('products.store'), [
+        $this->actingAs($buyer)->post(route('products.store'), [ 'tax_id' => 'non_ppn', 'unit' => 'PCS',
             'name' => 'Kain Saldo Awal',
             'category' => 'Food',
             'unit_price' => 200000,
@@ -144,7 +211,7 @@ class VogileOpeningStockTest extends TestCase
             ->get(route('reports.stock-card', ['product_code' => $product->code]))
             ->assertOk()
             ->assertSee('Saldo Awal')
-            ->assertSee('Saldo Awal Master Barang');
+            ->assertSee('Saldo Awal Master Data Barang');
     }
 
 
@@ -155,7 +222,7 @@ class VogileOpeningStockTest extends TestCase
         $seller = $this->makeUser('Sales', 'seller-opening-fifo');
         $salesReviewer = $this->makeUser('Admin Penjualan', 'sales-reviewer-opening-fifo');
 
-        $this->actingAs($buyer)->post(route('products.store'), [
+        $this->actingAs($buyer)->post(route('products.store'), [ 'tax_id' => 'non_ppn', 'unit' => 'PCS',
             'name' => 'Barang FIFO Pembuka',
             'category' => 'Food',
             'unit_price' => 200000,
