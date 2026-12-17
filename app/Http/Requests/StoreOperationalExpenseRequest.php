@@ -12,6 +12,19 @@ class StoreOperationalExpenseRequest extends FormRequest
         return $this->user()?->can('expenses.manage') ?? false;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('total') && is_string($this->input('total'))) {
+            $normalized = str_ireplace(['Rp', ' '], '', trim($this->input('total')));
+            $normalized = str_replace('.', '', $normalized);
+            $normalized = str_replace(',', '.', $normalized);
+
+            if ($normalized !== '' && is_numeric($normalized)) {
+                $this->merge(['total' => $normalized]);
+            }
+        }
+    }
+
     public function rules(): array
     {
         return [
