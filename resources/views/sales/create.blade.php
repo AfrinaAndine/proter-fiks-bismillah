@@ -209,7 +209,7 @@
             Tanggal Penjualan
             <input
                 type="date"
-                lang="id"
+                lang="en-GB"
                 name="transaction_date"
                 id="sale-transaction-date"
                 value="{{ old('transaction_date') }}"
@@ -245,7 +245,7 @@
             Jatuh Tempo
             <input
                 type="date"
-                lang="id"
+                lang="en-GB"
                 name="due_date"
                 id="sale-due-date"
                 value="{{ old('due_date') }}"
@@ -358,7 +358,6 @@
     const addButton = document.getElementById('add-sale-item');
     const discountInput = document.getElementById('sales-discount');
     const warning = document.getElementById('sale-discount-warning');
-    const submitButton = document.getElementById('submit-sale');
 
     const paymentType = document.getElementById('sale-payment-type');
     const dueDateField = document.getElementById('sale-due-date-field');
@@ -377,11 +376,20 @@
     // 12.000 menjadi 12000
     // 12.000,50 menjadi 12000.50
     // 12000 tetap menjadi 12000
+    // -12.000 menjadi -12000
     function parseMoney(value) {
         let text = String(value ?? '')
             .trim()
             .replace(/\s/g, '')
             .replace(/Rp/gi, '');
+
+        if (!text) return 0;
+
+        const isNegative = text.startsWith('-');
+
+        if (isNegative) {
+            text = text.substring(1);
+        }
 
         if (!text) return 0;
 
@@ -393,11 +401,14 @@
 
         const number = Number(text);
 
-        return Number.isFinite(number) ? number : 0;
+        if (!Number.isFinite(number)) return 0;
+
+        return isNegative ? -number : number;
     }
 
-    // Memeriksa apakah input diskon merupakan angka yang valid.
-    // Input huruf atau format yang tidak valid tidak diubah menjadi nol.
+    // Memeriksa apakah input merupakan angka yang valid.
+    // Angka negatif diperbolehkan untuk dikirim ke validasi Laravel.
+    // Input tanda minus saja atau huruf tidak diformat menjadi nol.
     function isValidMoneyInput(value) {
         const text = String(value ?? '')
             .trim()
@@ -406,12 +417,18 @@
 
         if (!text) return true;
 
+        const numberText = text.startsWith('-')
+            ? text.substring(1)
+            : text;
+
+        if (!numberText) return false;
+
         return (
-            /^\d+$/.test(text) ||
-            /^\d{1,3}(?:\.\d{3})+$/.test(text) ||
-            /^\d+(?:,\d{1,2})?$/.test(text) ||
-            /^\d{1,3}(?:\.\d{3})+,\d{1,2}$/.test(text) ||
-            /^\d+\.\d{1,2}$/.test(text)
+            /^\d+$/.test(numberText) ||
+            /^\d{1,3}(?:\.\d{3})+$/.test(numberText) ||
+            /^\d+(?:,\d{1,2})?$/.test(numberText) ||
+            /^\d{1,3}(?:\.\d{3})+,\d{1,2}$/.test(numberText) ||
+            /^\d+\.\d{1,2}$/.test(numberText)
         );
     }
 
@@ -474,9 +491,9 @@
 
         warning.hidden = !invalidDiscount;
 
-        submitButton.disabled =
-            invalidDiscount ||
-            root.querySelectorAll('.transaction-item-row').length === 0;
+        // Tombol simpan tetap aktif.
+        // Validasi jumlah, harga, dan diskon dilakukan oleh Laravel
+        // setelah pengguna menekan tombol Simpan.
     }
 
     root.addEventListener('change', (event) => {
@@ -496,7 +513,13 @@
 
     root.addEventListener('focusout', (event) => {
         if (event.target.matches('.item-price')) {
-            formatInputMoney(event.target);
+            // Format hanya jika input berupa angka yang valid.
+            // Nilai nol dan negatif tetap dipertahankan.
+            // Tanda minus saja atau huruf tidak diubah menjadi nol.
+            if (isValidMoneyInput(event.target.value)) {
+                formatInputMoney(event.target);
+            }
+
             recalculate();
         }
     });
@@ -533,7 +556,8 @@
 
     discountInput.addEventListener('focusout', () => {
         // Format hanya jika input diskon berupa angka yang valid.
-        // Jika diisi huruf, biarkan nilainya agar Laravel dapat memvalidasi.
+        // Jika diisi huruf atau tanda minus saja, biarkan nilainya
+        // agar Laravel dapat memvalidasi.
         if (isValidMoneyInput(discountInput.value)) {
             formatInputMoney(discountInput);
         }
@@ -541,7 +565,7 @@
         recalculate();
     });
 
-    // PERBAIKAN: Tunai menyembunyikan jatuh tempo.
+    // Tunai menyembunyikan jatuh tempo.
     // Kredit menampilkan jatuh tempo dan mewajibkan pengisian.
     function toggleDueDate() {
         const isCredit = paymentType.value === 'credit';
@@ -593,16 +617,24 @@
         }
 
         // Jika diskon valid, ubah ke angka standar untuk Laravel.
-        // Jika diskon berisi huruf atau format tidak valid,
-        // jangan ubah nilainya menjadi 0.
+        // Jika diskon tidak valid, biarkan nilainya agar divalidasi Laravel.
         if (isValidMoneyInput(discountInput.value)) {
             discountInput.value = parseMoney(discountInput.value).toFixed(2);
         }
 
+        // Normalisasi harga hanya jika inputnya angka yang valid.
+        // Angka nol dan negatif tetap dikirim ke Laravel.
+        // Tanda minus saja atau huruf tidak diubah menjadi nol.
         root.querySelectorAll('.transaction-item-row').forEach((row) => {
             const priceInput = row.querySelector('.item-price');
-            priceInput.value = parseMoney(priceInput.value).toFixed(2);
+
+            if (isValidMoneyInput(priceInput.value)) {
+                priceInput.value = parseMoney(priceInput.value).toFixed(2);
+            }
         });
+
+        // Jumlah tidak diubah oleh JavaScript.
+        // Laravel akan memvalidasi jumlah dan harga setelah form dikirim.
     });
 
     // Atur tampilan awal sesuai jenis penjualan.
