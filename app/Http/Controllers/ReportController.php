@@ -730,6 +730,13 @@ class ReportController extends Controller
         ]);
         $from = $filters['from'] ?? Carbon::today()->startOfYear()->toDateString();
         $to = $filters['to'] ?? Carbon::today()->toDateString();
+
+        // Reset hanya mengosongkan tampilan input; perhitungan Neraca
+        // tetap menggunakan periode default jika tanggal tidak dikirim.
+        $isReset = $request->boolean('reset');
+        $displayFrom = $isReset ? '' : $from;
+        $displayTo = $isReset ? '' : $to;
+
         $openingDate = Carbon::parse($from)->subDay()->toDateString();
 
         // Neraca komparatif: saldo awal adalah posisi sebelum periode dimulai;
@@ -803,11 +810,21 @@ class ReportController extends Controller
         $inventoryDifference = round($fifoInventoryValue - $inventoryControlBalance, 2);
         $inventoryReconciled = $inventoryAccount !== null && abs($inventoryDifference) < 0.01;
 
-        $hasJournalUntilAsOf = JournalEntry::query()->whereDate('entry_date', '<=', $to)->exists();
-        $firstJournalDate = $hasJournalUntilAsOf ? null : JournalEntry::query()->min('entry_date');
+        // Periksa aktivitas jurnal khusus di dalam periode yang dipilih.
+        // Jangan memakai pemeriksaan sampai tanggal akhir saja, karena saldo
+        // periode sebelumnya tetap dibawa ke Neraca meskipun periode ini kosong.
+        $hasJournalInPeriod = JournalEntry::query()
+            ->whereDate('entry_date', '>=', $from)
+            ->whereDate('entry_date', '<=', $to)
+            ->exists();
+
+        $lastJournalBeforePeriod = JournalEntry::query()
+            ->whereDate('entry_date', '<=', $openingDate)
+            ->max('entry_date');
 
         return view('reports.balance-sheet', compact(
-            'filters', 'from', 'to', 'openingDate', 'hasJournalUntilAsOf', 'firstJournalDate',
+            'filters', 'from', 'to', 'displayFrom', 'displayTo', 'openingDate',
+            'hasJournalInPeriod', 'lastJournalBeforePeriod',
             'assets', 'contraAssets', 'liabilities', 'equity', 'contraEquity',
             'totalAssetsBeforeContra', 'totalContraAssets', 'totalAssets', 'totalLiabilities',
             'totalEquityBeforeContra', 'totalContraEquity', 'totalEquityBeforeCurrentProfit',
