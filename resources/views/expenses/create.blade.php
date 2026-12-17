@@ -222,10 +222,8 @@
 
         if (!text) return NaN;
 
-        // Format Indonesia: 1.500.000,50
-        if (text.includes(',')) {
-            text = text.replace(/\./g, '').replace(',', '.');
-        }
+        // Format Indonesia: hapus pemisah ribuan (.) dan ubah desimal (,) menjadi (.)
+        text = text.replace(/\./g, '').replace(',', '.');
 
         const amount = Number(text);
 
