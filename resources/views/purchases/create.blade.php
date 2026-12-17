@@ -1,4 +1,3 @@
-
 @extends('layouts.app', ['title' => 'Input Pembelian'])
 
 @section('content')
@@ -124,15 +123,30 @@
         </label>
 
         <label>Jatuh Tempo
+            <span
+                id="due-date-required-mark"
+                style="color: #dc2626;"
+                @if (old('payment_type', 'cash') !== 'credit') hidden @endif
+            >*</span>
+
             <input
                 type="date"
                 lang="id"
                 name="due_date"
                 id="purchase-due-date"
                 value="{{ old('due_date') }}"
+                @required(old('payment_type') === 'credit')
             >
 
-            <small>Opsional, biasanya diisi untuk pembelian kredit.</small>
+            <small id="due-date-hint">
+                {{ old('payment_type') === 'credit'
+                    ? 'Wajib diisi karena pembelian kredit.'
+                    : 'Opsional untuk pembelian tunai.' }}
+            </small>
+
+            @error('due_date')
+                <small class="error">{{ $message }}</small>
+            @enderror
         </label>
 
         <label>Biaya Angkut (Rp)
@@ -179,7 +193,7 @@
             >
 
             <small>
-                Wajib diisi. Format PDF, JPG, JPEG, PNG, atau WEBP. Ukuran maksimal 10 MB.
+                Wajib diisi. Format PDF, JPG, JPEG, PNG, atau WEBP. Ukuran maksimal 5 MB.
             </small>
 
             @error('receipt_file')
@@ -544,6 +558,22 @@
     transactionDateInput.addEventListener('change', () => syncDueDateMinimum(true));
     syncDueDateMinimum(true);
 
+    const dueDateRequiredMark = document.getElementById('due-date-required-mark');
+    const dueDateHint = document.getElementById('due-date-hint');
+
+    // Jatuh tempo wajib saat Kredit, opsional saat Tunai.
+    function syncDueDateRequirement() {
+        const isCredit = paymentTypeSelect.value === 'credit';
+        dueDateInput.required = isCredit;
+        dueDateRequiredMark.hidden = !isCredit;
+        dueDateHint.textContent = isCredit
+            ? 'Wajib diisi karena pembelian kredit.'
+            : 'Opsional untuk pembelian tunai.';
+    }
+
+    paymentTypeSelect.addEventListener('change', syncDueDateRequirement);
+    syncDueDateRequirement();
+
     const round2 = (value) => Math.round(value * 100) / 100;
 
     const normalizeRate = (value) => Math.max(0, Math.min(100, Number(value || 0)));
@@ -885,6 +915,7 @@
 
         if (data.payment_type) {
             paymentTypeSelect.value = data.payment_type;
+            syncDueDateRequirement();
         }
 
         if (result.supplier?.supplier_code) {
