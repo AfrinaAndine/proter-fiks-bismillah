@@ -17,7 +17,8 @@ class StorePurchaseRequest extends FormRequest
             'transaction_date' => ['required', 'date', 'before_or_equal:today'],
             'supplier_code' => ['required', 'exists:suppliers,supplier_code'],
             'payment_type' => ['required', 'in:cash,credit'],
-            'due_date' => ['nullable', 'date', 'after:transaction_date'],
+            // Jatuh tempo wajib bila pembelian kredit, opsional bila tunai.
+            'due_date' => ['nullable', 'required_if:payment_type,credit', 'date', 'after:transaction_date'],
             'shipping_cost' => ['nullable', 'numeric', 'gte:0'],
             'purchase_discount' => ['nullable', 'numeric', 'gte:0'],
             // Dokumen struk/faktur pemasok wajib diunggah sebelum menyimpan transaksi.
@@ -36,6 +37,7 @@ class StorePurchaseRequest extends FormRequest
     {
         return [
             'transaction_date.before_or_equal' => 'Tanggal transaksi tidak boleh melebihi tanggal hari ini.',
+            'due_date.required_if' => 'Tanggal jatuh tempo wajib diisi untuk pembelian kredit.',
             'due_date.after' => 'Tanggal jatuh tempo harus lebih besar dari tanggal transaksi.',
             'shipping_cost.gte' => 'Ongkir tidak boleh bernilai negatif.',
             'purchase_discount.gte' => 'Diskon tidak boleh bernilai negatif.',
