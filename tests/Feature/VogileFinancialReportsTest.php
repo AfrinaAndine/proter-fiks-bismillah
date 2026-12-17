@@ -244,10 +244,12 @@ class VogileFinancialReportsTest extends TestCase
         $this->journal('1101', '2026-12-05', 1000000, 0, 'Kas');
         $this->journal('3101', '2026-12-05', 0, 1000000, 'Modal');
 
-        $this->actingAs($owner)->get(route('reports.balance-sheet', ['as_of' => '2026-11-30']))
-            ->assertOk()->assertViewHas('hasJournalUntilAsOf', false)
-            ->assertSee('Belum ada jurnal terverifikasi sampai')->assertSee('Jurnal pertama tercatat tanggal');
-        $this->actingAs($owner)->get(route('reports.balance-sheet', ['as_of' => '2026-12-05']))
-            ->assertOk()->assertViewHas('hasJournalUntilAsOf', true)->assertDontSee('Belum ada jurnal terverifikasi sampai');
+        // Periode tanpa transaksi: muncul pemberitahuan, saldo periode sebelumnya tetap dibawa.
+        $this->actingAs($owner)->get(route('reports.balance-sheet', ['from' => '2026-11-01', 'to' => '2026-11-30']))
+            ->assertOk()->assertViewHas('hasJournalInPeriod', false)
+            ->assertSee('Tidak ada transaksi terverifikasi pada periode yang dipilih.');
+        $this->actingAs($owner)->get(route('reports.balance-sheet', ['from' => '2026-12-01', 'to' => '2026-12-05']))
+            ->assertOk()->assertViewHas('hasJournalInPeriod', true)
+            ->assertDontSee('Tidak ada transaksi terverifikasi pada periode yang dipilih.');
     }
 }
