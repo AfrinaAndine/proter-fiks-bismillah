@@ -226,12 +226,9 @@ class ProductController extends Controller
     private function resolveTaxAttributes(array $data): array
     {
         if (($data['tax_id'] ?? null) === 'non_ppn') {
-            // Non-PPN dipilih secara eksplisit di form.
+            // Non-PPN dipilih secara eksplisit di form: tanpa master pajak.
+            // Form tidak mengirim tax_rate, jadi tarifnya otomatis 0%.
             $data['tax_id'] = null;
-            $data['tax_rate'] = 0;
-            $data['is_taxable'] = false;
-
-            return $data;
         }
 
         if (empty($data['tax_id'])) {

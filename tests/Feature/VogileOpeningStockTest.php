@@ -108,8 +108,9 @@ class VogileOpeningStockTest extends TestCase
         $this->assertDatabaseMissing('products', ['name' => 'Barang Tanggal Saldo Awal Masa Depan']);
     }
 
-    public function test_zero_opening_unit_cost_is_accepted_for_positive_opening_stock(): void
+    public function test_zero_opening_unit_cost_is_rejected_for_positive_opening_stock(): void
     {
+        // Batasan data: jika stok awal > 0, harga perolehan harus lebih dari 0.
         $buyer = $this->makeUser('Admin Pembelian', 'buyer-opening-zero-cost');
 
         $this->actingAs($buyer)->post(route('products.store'), [ 'tax_id' => 'non_ppn', 'unit' => 'PCS',
@@ -119,16 +120,9 @@ class VogileOpeningStockTest extends TestCase
             'opening_stock_quantity' => 5,
             'opening_stock_date' => now()->toDateString(),
             'opening_unit_cost' => 0,
-        ])->assertRedirect(route('products.index'));
+        ])->assertSessionHasErrors(['opening_unit_cost' => 'Harga perolehan harus lebih dari 0 jika jumlah stok awal lebih dari nol.']);
 
-        $product = Product::query()->where('name', 'Barang Biaya Saldo Awal Nol')->firstOrFail();
-        $this->assertSame('5.00', $product->opening_stock_quantity);
-        $this->assertSame('0.000000', $product->opening_unit_cost);
-        $this->assertDatabaseHas('inventory_layers', [
-            'product_code' => $product->code,
-            'source_type' => 'opening',
-            'unit_cost' => 0,
-        ]);
+        $this->assertDatabaseMissing('products', ['name' => 'Barang Biaya Saldo Awal Nol']);
     }
 
     public function test_negative_opening_stock_quantity_and_cost_are_rejected_on_their_fields(): void
@@ -171,7 +165,7 @@ class VogileOpeningStockTest extends TestCase
 
         $product = Product::query()->where('name', 'Barang Stok Tetap')->firstOrFail();
 
-        $this->actingAs($buyer)->put(route('products.update', $product), [ 'tax_id' => 'non_ppn',
+        $this->actingAs($buyer)->put(route('products.update', $product), [ 'tax_id' => 'non_ppn', 'unit' => 'PCS',
             'name' => 'Barang Stok Tetap Revisi',
             'category' => 'Food',
             'unit_price' => 160000,
