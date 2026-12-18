@@ -58,6 +58,9 @@ class ReportController extends Controller
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date', 'after_or_equal:from'],
             'customer_id' => ['nullable', 'string', 'exists:customers,id'],
+        ], [
+            // Pesan tanggal memakai bawaan Laravel: "The to field must be a date after or equal to from."
+            'customer_id.exists' => 'Pelanggan tidak ada.',
         ]);
         $query = Sale::query()->with('customer', 'creator')->where('status', 'verified')->orderByDesc('transaction_date');
         $this->applyDateFilters($query, $filters);

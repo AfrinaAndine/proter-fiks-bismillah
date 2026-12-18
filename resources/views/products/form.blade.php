@@ -188,9 +188,16 @@
                     type="text"
                     name="unit"
                     value="{{ old('unit', $product->unit) }}"
-                    maxlength="40"
-                    placeholder="Contoh: PCS, BOX, KG"
+                    maxlength="255"
+                    list="unit-options"
+                    autocomplete="off"
+                    placeholder="Pilih satuan: PCS, BOX, KG, ..."
                 >
+                <datalist id="unit-options">
+                    @foreach(\App\Http\Requests\StoreProductRequest::availableUnits() as $unitOption)
+                        <option value="{{ $unitOption }}">
+                    @endforeach
+                </datalist>
 
                 @error('unit')
                     <small class="error">{{ $message }}</small>
@@ -206,8 +213,8 @@
                     id="unit_price_display"
                     inputmode="decimal"
                     autocomplete="off"
-                    placeholder="Contoh: 12.500,50"
-                    value="{{ number_format((float) old('unit_price', $product->unit_price ?? 0), 2, ',', '.') }}"
+                    placeholder="Contoh: 12.500"
+                    value="{{ number_format((float) old('unit_price', $product->unit_price ?? 0), 0, ',', '.') }}"
                     required
                 >
 
@@ -307,8 +314,8 @@
                         id="opening_unit_cost_display"
                         inputmode="decimal"
                         autocomplete="off"
-                        placeholder="Contoh: 10.000,50"
-                        value="{{ old('opening_unit_cost') !== null ? number_format((float) old('opening_unit_cost'), 2, ',', '.') : '' }}"
+                        placeholder="Contoh: 10.000"
+                        value="{{ old('opening_unit_cost') !== null && old('opening_unit_cost') !== '' ? number_format((float) old('opening_unit_cost'), 0, ',', '.') : '' }}"
                     >
 
                     <input
@@ -438,9 +445,9 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    setupCurrencyInput('unit_price_display', 'unit_price', 2);
+    setupCurrencyInput('unit_price_display', 'unit_price', 0);
 
-    setupCurrencyInput('opening_unit_cost_display', 'opening_unit_cost', 6);
+    setupCurrencyInput('opening_unit_cost_display', 'opening_unit_cost', 0);
 
     const openingStockQuantity = document.getElementById('opening-stock-quantity');
     const openingStockDate = document.getElementById('opening-stock-date');

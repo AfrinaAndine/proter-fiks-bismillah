@@ -54,7 +54,7 @@ class StorePurchaseReturnRequest extends FormRequest
                 'max:1000',
                 function (string $attribute, mixed $value, Closure $fail): void {
                     if (trim((string) $value, " \t\n\r\0\x0B-") === '') {
-                        $fail('Alasan retur harus diisi dan tidak boleh diisi "-".');
+                        $fail("Alasan retur harus diisi dan tidak boleh diisi '-'.");
                     }
                 },
             ],
@@ -89,18 +89,18 @@ class StorePurchaseReturnRequest extends FormRequest
             'transaction_date.required' => 'Tanggal retur harus diisi.',
             'transaction_date.date' => 'Format tanggal retur tidak valid.',
             'transaction_date.before_or_equal' => 'Tanggal retur tidak boleh melebihi tanggal hari ini.',
-            'reason.required' => 'Alasan retur harus diisi dan tidak boleh diisi "-".',
+            'reason.required' => "Alasan retur harus diisi dan tidak boleh diisi '-'.",
             'reason.max' => 'Alasan retur maksimal 1000 karakter.',
             'return_invoice_file.required' => 'Faktur retur pembelian harus diunggah.',
             'return_invoice_file.file' => 'Dokumen harus berupa PDF/PNG/JPG.',
             'return_invoice_file.mimes' => 'Dokumen harus berupa PDF/PNG/JPG.',
-            'return_invoice_file.max' => 'Ukuran dokumen maksimal 5 MB.',
+            'return_invoice_file.max' => 'Dokumen tidak boleh melebihi 5MB.',
             'items.required' => 'Barang harus dipilih.',
             'items.*.product_code.required' => 'Barang harus dipilih.',
             'items.*.product_code.distinct' => 'Barang yang sama tidak boleh dipilih lebih dari sekali.',
             'items.*.quantity.required' => 'Jumlah retur harus diisi.',
             'items.*.quantity.integer' => 'Jumlah retur harus berupa bilangan bulat.',
-            'items.*.quantity.gt' => 'Jumlah retur harus lebih dari 0.',
+            'items.*.quantity.gt' => 'Jumlah retur harus lebih dari 0. Jumlah retur maksimal sesuai dengan jumlah barang yang dibeli.',
         ];
     }
 }
