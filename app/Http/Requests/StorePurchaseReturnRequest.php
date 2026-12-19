@@ -76,8 +76,8 @@ class StorePurchaseReturnRequest extends FormRequest
                 },
             ],
 
-            // Jumlah retur: wajib, bilangan bulat > 0. Batas sisa dicek di PurchaseReturnService.
-            'items.*.quantity' => ['required', 'integer', 'gt:0'],
+            // Jumlah retur: wajib, angka (boleh desimal) > 0. Batas sisa dicek di PurchaseReturnService.
+            'items.*.quantity' => ['required', 'numeric', 'gt:0'],
         ];
     }
 
@@ -99,7 +99,7 @@ class StorePurchaseReturnRequest extends FormRequest
             'items.*.product_code.required' => 'Barang harus dipilih.',
             'items.*.product_code.distinct' => 'Barang yang sama tidak boleh dipilih lebih dari sekali.',
             'items.*.quantity.required' => 'Jumlah retur harus diisi.',
-            'items.*.quantity.integer' => 'Jumlah retur harus berupa bilangan bulat.',
+            'items.*.quantity.numeric' => 'Jumlah retur harus berupa angka.',
             'items.*.quantity.gt' => 'Jumlah retur harus lebih dari 0. Jumlah retur maksimal sesuai dengan jumlah barang yang dibeli.',
         ];
     }

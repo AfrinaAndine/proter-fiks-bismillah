@@ -213,8 +213,8 @@
                     id="unit_price_display"
                     inputmode="decimal"
                     autocomplete="off"
-                    placeholder="Contoh: 12.500"
-                    value="{{ number_format((float) old('unit_price', $product->unit_price ?? 0), 0, ',', '.') }}"
+                    placeholder="Contoh: 12.500,50"
+                    value="{{ number_format((float) old('unit_price', $product->unit_price ?? 0), 2, ',', '.') }}"
                     required
                 >
 
@@ -314,8 +314,8 @@
                         id="opening_unit_cost_display"
                         inputmode="decimal"
                         autocomplete="off"
-                        placeholder="Contoh: 10.000"
-                        value="{{ old('opening_unit_cost') !== null && old('opening_unit_cost') !== '' ? number_format((float) old('opening_unit_cost'), 0, ',', '.') : '' }}"
+                        placeholder="Contoh: 10.000,50"
+                        value="{{ old('opening_unit_cost') !== null && old('opening_unit_cost') !== '' ? number_format((float) old('opening_unit_cost'), 2, ',', '.') : '' }}"
                     >
 
                     <input
@@ -445,9 +445,9 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    setupCurrencyInput('unit_price_display', 'unit_price', 0);
+    setupCurrencyInput('unit_price_display', 'unit_price', 2);
 
-    setupCurrencyInput('opening_unit_cost_display', 'opening_unit_cost', 0);
+    setupCurrencyInput('opening_unit_cost_display', 'opening_unit_cost', 6);
 
     const openingStockQuantity = document.getElementById('opening-stock-quantity');
     const openingStockDate = document.getElementById('opening-stock-date');
