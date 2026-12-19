@@ -65,7 +65,7 @@
                 </select>
             </label>
             <label>Jumlah Retur
-                <input type="number" name="items[0][quantity]" class="return-quantity" step="1" disabled>
+                <input type="number" name="items[0][quantity]" class="return-quantity" step="any" disabled>
                 <small class="field-hint">Pilih barang untuk melihat batas jumlah.</small>
             </label>
             <div class="return-tax">
@@ -135,7 +135,7 @@
                 </select>
             </label>
             <label>Jumlah Retur
-                <input type="number" name="items[${index}][quantity]" class="return-quantity" step="1" disabled>
+                <input type="number" name="items[${index}][quantity]" class="return-quantity" step="any" disabled>
                 <small class="field-hint">Pilih barang untuk melihat batas jumlah.</small>
             </label>
             <div class="return-tax">

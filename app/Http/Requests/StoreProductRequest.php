@@ -53,8 +53,8 @@ class StoreProductRequest extends FormRequest
             'category' => ['required', Rule::in(['Food', 'Non Food', 'Oreka'])],
             // Satuan: wajib dan dipilih dari satuan yang tersedia di sistem.
             'unit' => ['required', 'string', 'max:255', Rule::in(self::availableUnits())],
-            // Harga jual: wajib, bilangan bulat, lebih dari 0.
-            'unit_price' => ['required', 'numeric', 'integer', 'gt:0'],
+            // Harga jual: wajib, angka desimal, lebih dari 0.
+            'unit_price' => ['required', 'numeric', 'gt:0'],
             'is_taxable' => ['nullable', 'boolean'],
             'tax_id' => [
                 'required',
@@ -80,12 +80,12 @@ class StoreProductRequest extends FormRequest
             }
 
             // Harga perolehan: opsional; jika stok awal > 0 wajib diisi dan harus > 0.
-            $openingUnitCostRules = [Rule::requiredIf($hasOpeningStock), 'nullable', 'numeric', 'integer'];
+            $openingUnitCostRules = [Rule::requiredIf($hasOpeningStock), 'nullable', 'numeric'];
             $openingUnitCostRules[] = $hasOpeningStock ? 'gt:0' : 'gte:0';
 
             $rules += [
-                // Jumlah stok awal: opsional (kosong = 0), bilangan bulat, >= 0.
-                'opening_stock_quantity' => ['required', 'numeric', 'integer', 'gte:0'],
+                // Jumlah stok awal: opsional (kosong = 0), angka desimal, >= 0.
+                'opening_stock_quantity' => ['required', 'numeric', 'gte:0'],
                 'opening_stock_date' => $openingStockDateRules,
                 'opening_unit_cost' => $openingUnitCostRules,
             ];
@@ -99,7 +99,6 @@ class StoreProductRequest extends FormRequest
         return [
             'unit_price.required' => 'Harga jual satuan harus diisi.',
             'unit_price.numeric' => 'Harga jual satuan harus berupa angka.',
-            'unit_price.integer' => 'Harga jual satuan harus berupa bilangan bulat.',
             'unit_price.gt' => 'Harga jual satuan harus lebih dari 0.',
             'name.required' => 'Nama barang harus diisi.',
             'name.max' => 'Nama barang maksimal 255 karakter.',
@@ -109,11 +108,9 @@ class StoreProductRequest extends FormRequest
             'category.required' => 'Kategori barang harus dipilih.',
             'unit.required' => 'Kolom satuan barang harus diisi.',
             'opening_stock_quantity.numeric' => 'Jumlah stok awal harus berupa angka.',
-            'opening_stock_quantity.integer' => 'Jumlah stok awal harus berupa bilangan bulat.',
             'opening_stock_quantity.gte' => 'Jumlah stok awal tidak boleh kurang dari 0.',
             'opening_stock_date.date' => 'Tanggal stok awal tidak valid.',
             'opening_unit_cost.numeric' => 'Harga perolehan harus berupa angka.',
-            'opening_unit_cost.integer' => 'Harga perolehan harus berupa bilangan bulat.',
             'opening_unit_cost.gt' => 'Harga perolehan harus lebih dari 0 jika jumlah stok awal lebih dari nol.',
             'opening_stock_date.before_or_equal' => 'Tanggal stok awal tidak boleh melebihi tanggal hari ini.',
             'opening_stock_date.required' => 'Tanggal stok awal harus diisi jika ada stok awal.',
